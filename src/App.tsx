@@ -74,8 +74,8 @@ export default function App() {
               </svg>
             </div>
             <div>
-              <h1 className="text-base font-bold text-white leading-tight">Content Calendar</h1>
-              <p className="text-xs text-gray-500 leading-tight">Team workspace</p>
+              <h1 className="text-base font-bold text-gray-900 leading-tight">Content Calendar</h1>
+              <p className="text-xs text-gray-600 leading-tight">Team workspace</p>
             </div>
           </div>
 
@@ -83,8 +83,8 @@ export default function App() {
 
           <div className="flex-1" />
 
-          <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500">
-            <span><span className="text-white font-semibold">{totalPosts}</span> this month</span>
+          <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-600">
+            <span><span className="text-gray-900 font-semibold">{totalPosts}</span> this month</span>
             <span><span className="text-brand-teal font-semibold">{approvedPosts}</span> approved</span>
           </div>
         </div>
@@ -98,32 +98,32 @@ export default function App() {
             <button
               onClick={handlePrev}
               aria-label="Previous month"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-surface-hover border border-border transition-all"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-surface-hover border border-border transition-all"
             >
               <ChevronLeftIcon />
             </button>
             <button
               onClick={handleNext}
               aria-label="Next month"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-surface-hover border border-border transition-all"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-surface-hover border border-border transition-all"
             >
               <ChevronRightIcon />
             </button>
-            <h2 className="text-xl sm:text-2xl font-bold text-white ml-2">
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 ml-2">
               {format(currentDate, 'MMMM yyyy')}
             </h2>
           </div>
 
           <button
             onClick={handleToday}
-            className="px-4 py-2 text-sm font-medium rounded-xl border border-border text-gray-400 hover:text-white hover:border-brand-teal/50 transition-all"
+            className="px-4 py-2 text-sm font-medium rounded-xl border border-border text-gray-500 hover:text-gray-900 hover:border-brand-teal/50 transition-all"
           >
             Today
           </button>
         </div>
 
         {/* Status legend */}
-        <div className="flex items-center gap-4 mb-4 text-xs text-gray-500 flex-wrap">
+        <div className="flex items-center gap-4 mb-4 text-xs text-gray-600 flex-wrap">
           {LEGEND_STATUSES.map(status => (
             <div key={status} className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: STATUS_COLORS[status] }} />
@@ -140,7 +140,7 @@ export default function App() {
                 <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity=".2" strokeWidth="3"/>
                 <path d="M12 2a10 10 0 0 1 10 10" stroke="#13BDCE" strokeWidth="3" strokeLinecap="round"/>
               </svg>
-              <span className="text-sm text-gray-500">Loading calendar…</span>
+              <span className="text-sm text-gray-600">Loading calendar…</span>
             </div>
           </div>
         ) : error && posts.length === 0 ? (
@@ -148,7 +148,7 @@ export default function App() {
             <div className="w-10 h-10 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center">
               <AlertIcon className="w-5 h-5" />
             </div>
-            <p className="text-sm text-gray-400 max-w-xs">
+            <p className="text-sm text-gray-500 max-w-xs">
               Couldn't reach the calendar data. Check your connection and Supabase configuration.
             </p>
             <button
