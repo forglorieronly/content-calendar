@@ -1,10 +1,11 @@
 import { useRef, useCallback, useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import type { Post, Platform, PostType, PostStatus, PostMedia } from '../types'
-import { POST_TYPE_LABELS, STATUS_LABELS } from '../types'
+import { POST_TYPE_LABELS, STATUS_LABELS, PLATFORM_LABELS } from '../types'
 import { createPost, updatePost, deletePost, uploadMedia, deleteMedia } from '../hooks/usePosts'
 import { useComments } from '../hooks/useComments'
 import PostPreview from './PostPreview'
+import PlatformToggle from './PlatformToggle'
 import CommentThread from './CommentThread'
 import StatusBadge from './StatusBadge'
 import { XIcon, TrashIcon, DownloadIcon, CopyIcon, UploadIcon, ChevronLeftIcon, ChevronRightIcon, ImagePlaceholderIcon } from './icons'
@@ -213,6 +214,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
   const [deleting, setDeleting] = useState(false)
   const [copied, setCopied] = useState(false)
   const [tab, setTab] = useState<'edit' | 'preview' | 'comments'>('edit')
+  const [previewPlatform, setPreviewPlatform] = useState<Platform>(post.platform)
   const { comments, loading: commentsLoading, addComment, deleteComment } = useComments(post.id)
   const confirm = useConfirm()
 
@@ -397,9 +399,12 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
         {tab === 'preview' && (
           <div className="py-2">
             <p className="text-xs text-gray-500 text-center mb-4">
-              Showing how this post will look on {post.platform === 'instagram' ? 'Instagram' : 'LinkedIn'}
+              See how this post would look across platforms
             </p>
-            <PostPreview post={livePost} />
+            <div className="flex justify-center mb-4">
+              <PlatformToggle value={previewPlatform} onChange={setPreviewPlatform} />
+            </div>
+            <PostPreview post={livePost} platform={previewPlatform} />
           </div>
         )}
 
@@ -560,7 +565,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
                 Back
               </button>
               <div>
-                <h3 className="text-base font-semibold mb-1">New {platform === 'instagram' ? 'Instagram' : 'LinkedIn'} Post</h3>
+                <h3 className="text-base font-semibold mb-1">New {PLATFORM_LABELS[platform]} Post</h3>
                 <p className="text-sm text-gray-500">for {format(date, 'MMMM d, yyyy')}</p>
               </div>
               <div>
