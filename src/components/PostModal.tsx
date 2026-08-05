@@ -300,7 +300,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
       <div className="flex-1 overflow-y-auto">
         {/* ── EDIT TAB ── */}
         {tab === 'edit' && (
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
             {/* Left: form */}
             <div className="flex flex-col gap-4 min-w-0">
               {/* Post type + Status */}
@@ -551,7 +551,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
         </div>
 
         {/* Modal body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 py-4">
           {view.type === 'list' && (
             <div className="fade-in">
               <DayPostList
