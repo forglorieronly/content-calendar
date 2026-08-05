@@ -12,6 +12,9 @@ function InstagramPreview({ post }: { post: Post }) {
   const media = post.media ?? []
   const hasMedia = media.length > 0
   const currentMedia = media[slide]
+  const [expanded, setExpanded] = useState(false)
+  const captionTruncate = 125
+  const needsTruncate = post.caption.length > captionTruncate
 
   return (
     <div className="bg-white rounded-xl overflow-hidden w-full max-w-[380px] mx-auto shadow-2xl text-black">
@@ -83,9 +86,14 @@ function InstagramPreview({ post }: { post: Post }) {
 
       {/* Caption */}
       <div className="px-4 pb-4">
-        <p className="text-sm leading-relaxed">
+        <p className="text-sm leading-relaxed whitespace-pre-wrap">
           <span className="font-semibold mr-1">{BRAND_HANDLE}</span>
-          {post.caption || <span className="text-gray-400 italic">No caption yet…</span>}
+          {post.caption
+            ? (needsTruncate && !expanded
+              ? <>{post.caption.slice(0, captionTruncate)}... <button className="text-gray-400 font-medium" onClick={() => setExpanded(true)}>more</button></>
+              : post.caption)
+            : <span className="text-gray-400 italic">No caption yet…</span>
+          }
         </p>
       </div>
     </div>
@@ -117,7 +125,7 @@ function LinkedInPreview({ post }: { post: Post }) {
 
       {/* Caption */}
       <div className="px-4 pb-3">
-        <p className="text-sm leading-relaxed text-gray-800">
+        <p className="text-sm leading-relaxed text-gray-800 whitespace-pre-wrap">
           {post.caption
             ? (needsTruncate && !expanded
               ? <>{post.caption.slice(0, captionTruncate)}… <button className="text-gray-500 font-medium" onClick={() => setExpanded(true)}>see more</button></>
@@ -212,7 +220,7 @@ function FacebookPreview({ post }: { post: Post }) {
 
       {/* Caption */}
       <div className="px-4 pb-3">
-        <p className="text-sm leading-relaxed text-gray-800">
+        <p className="text-sm leading-relaxed text-gray-800 whitespace-pre-wrap">
           {post.caption
             ? (needsTruncate && !expanded
               ? <>{post.caption.slice(0, captionTruncate)}… <button className="text-gray-500 font-medium" onClick={() => setExpanded(true)}>See more</button></>
