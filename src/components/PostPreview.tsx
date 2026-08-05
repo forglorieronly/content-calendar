@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Post } from '../types'
+import { ChevronLeftIcon, ChevronRightIcon, ImagePlaceholderIcon } from './icons'
 
 const AVATAR = (name: string) => `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=13BDCE&color=2C2C2C&size=40`
 
@@ -14,7 +15,7 @@ function InstagramPreview({ post }: { post: Post }) {
     <div className="bg-white rounded-xl overflow-hidden w-full max-w-[380px] mx-auto shadow-2xl text-black">
       {/* Header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
-        <img src={AVATAR('Your Brand')} alt="avatar" className="w-9 h-9 rounded-full ring-2 ring-[#13BDCE]" />
+        <img src={AVATAR('Your Brand')} alt="Your Brand avatar" className="w-9 h-9 rounded-full ring-2 ring-brand-teal" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold leading-tight">your_brand</p>
           <p className="text-xs text-gray-500">Sponsored</p>
@@ -36,13 +37,13 @@ function InstagramPreview({ post }: { post: Post }) {
             {media.length > 1 && (
               <>
                 {slide > 0 && (
-                  <button onClick={() => setSlide(s => s - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-7 h-7 flex items-center justify-center shadow">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="2.5" className="w-4 h-4"><path d="M15 18l-6-6 6-6"/></svg>
+                  <button onClick={() => setSlide(s => s - 1)} aria-label="Previous slide" className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-7 h-7 flex items-center justify-center shadow text-[#333]">
+                    <ChevronLeftIcon className="w-4 h-4" />
                   </button>
                 )}
                 {slide < media.length - 1 && (
-                  <button onClick={() => setSlide(s => s + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-7 h-7 flex items-center justify-center shadow">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="2.5" className="w-4 h-4"><path d="M9 18l6-6-6-6"/></svg>
+                  <button onClick={() => setSlide(s => s + 1)} aria-label="Next slide" className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-7 h-7 flex items-center justify-center shadow text-[#333]">
+                    <ChevronRightIcon className="w-4 h-4" />
                   </button>
                 )}
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
@@ -55,11 +56,7 @@ function InstagramPreview({ post }: { post: Post }) {
           </>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-gray-400">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-12 h-12">
-              <rect x="3" y="3" width="18" height="18" rx="2"/>
-              <circle cx="8.5" cy="8.5" r="1.5"/>
-              <path d="M21 15l-5-5L5 21"/>
-            </svg>
+            <ImagePlaceholderIcon className="w-12 h-12" />
             <span className="text-sm">No media yet</span>
           </div>
         )}
@@ -107,7 +104,7 @@ function LinkedInPreview({ post }: { post: Post }) {
     <div className="bg-white rounded-xl overflow-hidden w-full max-w-[420px] mx-auto shadow-2xl text-black">
       {/* Header */}
       <div className="flex items-start gap-3 px-4 pt-4 pb-3">
-        <img src={AVATAR('Your Brand')} alt="avatar" className="w-12 h-12 rounded-full" />
+        <img src={AVATAR('Your Brand')} alt="Your Brand avatar" className="w-12 h-12 rounded-full" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold leading-tight">Your Brand</p>
           <p className="text-xs text-gray-500">Your company • 1st</p>
@@ -139,13 +136,13 @@ function LinkedInPreview({ post }: { post: Post }) {
           {media.length > 1 && (
             <>
               {slide > 0 && (
-                <button onClick={() => setSlide(s => s - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-8 h-8 flex items-center justify-center shadow">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="2.5" className="w-4 h-4"><path d="M15 18l-6-6 6-6"/></svg>
+                <button onClick={() => setSlide(s => s - 1)} aria-label="Previous slide" className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-8 h-8 flex items-center justify-center shadow text-[#333]">
+                  <ChevronLeftIcon className="w-4 h-4" />
                 </button>
               )}
               {slide < media.length - 1 && (
-                <button onClick={() => setSlide(s => s + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-8 h-8 flex items-center justify-center shadow">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="#333" strokeWidth="2.5" className="w-4 h-4"><path d="M9 18l6-6-6-6"/></svg>
+                <button onClick={() => setSlide(s => s + 1)} aria-label="Next slide" className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-8 h-8 flex items-center justify-center shadow text-[#333]">
+                  <ChevronRightIcon className="w-4 h-4" />
                 </button>
               )}
               <div className="absolute bottom-3 right-3 bg-black/60 text-white text-xs px-2 py-0.5 rounded">
@@ -158,11 +155,7 @@ function LinkedInPreview({ post }: { post: Post }) {
 
       {!hasMedia && (
         <div className="bg-gray-100 h-48 flex flex-col items-center justify-center gap-2 text-gray-400">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-10 h-10">
-            <rect x="3" y="3" width="18" height="18" rx="2"/>
-            <circle cx="8.5" cy="8.5" r="1.5"/>
-            <path d="M21 15l-5-5L5 21"/>
-          </svg>
+          <ImagePlaceholderIcon className="w-10 h-10" />
           <span className="text-sm">No media yet</span>
         </div>
       )}

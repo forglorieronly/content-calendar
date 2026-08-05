@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import type { Comment } from '../types'
+import { useToast } from '../lib/toast'
+import { useConfirm } from '../lib/confirm'
 
 const AVATAR_COLORS = ['#13BDCE', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444']
 const avatarColor = (name: string) =>
@@ -9,7 +11,7 @@ const avatarColor = (name: string) =>
 function Avatar({ name }: { name: string }) {
   return (
     <div
-      className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 text-[#2C2C2C]"
+      className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 text-brand-dark"
       style={{ backgroundColor: avatarColor(name) }}
     >
       {name[0]?.toUpperCase()}
@@ -28,15 +30,21 @@ function CommentInput({ onSubmit, placeholder = 'Add a comment…', compact, onC
   const [author, setAuthor] = useState(() => localStorage.getItem('cc_author') ?? '')
   const [content, setContent] = useState('')
   const [loading, setLoading] = useState(false)
+  const { showToast } = useToast()
 
   const handleSubmit = async () => {
     if (!author.trim() || !content.trim()) return
     setLoading(true)
     localStorage.setItem('cc_author', author.trim())
-    await onSubmit(author.trim(), content.trim())
-    setContent('')
-    setLoading(false)
-    onCancel?.()
+    try {
+      await onSubmit(author.trim(), content.trim())
+      setContent('')
+      onCancel?.()
+    } catch {
+      showToast('Could not post your comment. Please try again.', { kind: 'error' })
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -47,7 +55,8 @@ function CommentInput({ onSubmit, placeholder = 'Add a comment…', compact, onC
           value={author}
           onChange={e => setAuthor(e.target.value)}
           placeholder="Your name"
-          className="w-full bg-[#1a1a1a] border border-[#333] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#13BDCE] transition-colors"
+          aria-label="Your name"
+          className="w-full bg-surface-inset border border-border-muted rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-teal transition-colors"
         />
       )}
       <div className="flex gap-2">
@@ -56,14 +65,15 @@ function CommentInput({ onSubmit, placeholder = 'Add a comment…', compact, onC
           onChange={e => setContent(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleSubmit() }}
           placeholder={placeholder}
+          aria-label="Comment text"
           rows={compact ? 1 : 2}
-          className="flex-1 bg-[#1a1a1a] border border-[#333] rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#13BDCE] transition-colors resize-none"
+          className="flex-1 bg-surface-inset border border-border-muted rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-teal transition-colors resize-none"
         />
         <div className="flex flex-col gap-1">
           <button
             onClick={handleSubmit}
             disabled={loading || !author.trim() || !content.trim()}
-            className="px-3 py-2 bg-[#13BDCE] text-[#2C2C2C] rounded-lg text-xs font-bold disabled:opacity-40 hover:bg-[#0fa8b8] transition-colors"
+            className="px-3 py-2 bg-brand-teal text-brand-dark rounded-lg text-xs font-bold disabled:opacity-40 hover:bg-brand-teal-hover transition-colors"
           >
             {loading ? '…' : 'Post'}
           </button>
@@ -83,17 +93,36 @@ interface CommentNodeProps {
   comment: Comment
   depth: number
   onReply: (parentId: string, author: string, content: string) => Promise<void>
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void>
 }
 
 function CommentNode({ comment, depth, onReply, onDelete }: CommentNodeProps) {
   const [replying, setReplying] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const { showToast } = useToast()
+  const confirm = useConfirm()
+
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: 'Delete this comment?',
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
+    setDeleting(true)
+    try {
+      await onDelete(comment.id)
+    } catch {
+      showToast('Could not delete the comment. Please try again.', { kind: 'error' })
+      setDeleting(false)
+    }
+  }
 
   return (
     <div className={`flex gap-3 ${depth > 0 ? 'ml-8 mt-2' : 'mt-3'}`}>
       <Avatar name={comment.author_name} />
       <div className="flex-1 min-w-0">
-        <div className="bg-[#1e1e1e] rounded-xl px-3 py-2">
+        <div className="bg-surface-card rounded-xl px-3 py-2">
           <div className="flex items-center gap-2 mb-0.5">
             <span className="text-sm font-semibold text-white">{comment.author_name}</span>
             <span className="text-xs text-gray-500">
@@ -106,13 +135,14 @@ function CommentNode({ comment, depth, onReply, onDelete }: CommentNodeProps) {
         <div className="flex items-center gap-3 mt-1 ml-2">
           <button
             onClick={() => setReplying(r => !r)}
-            className="text-xs text-gray-500 hover:text-[#13BDCE] transition-colors font-medium"
+            className="text-xs text-gray-500 hover:text-brand-teal transition-colors font-medium"
           >
             Reply
           </button>
           <button
-            onClick={() => onDelete(comment.id)}
-            className="text-xs text-gray-600 hover:text-red-400 transition-colors"
+            onClick={handleDelete}
+            disabled={deleting}
+            className="text-xs text-gray-600 hover:text-red-400 disabled:opacity-50 transition-colors"
           >
             Delete
           </button>
@@ -147,7 +177,7 @@ interface Props {
   comments: Comment[]
   loading: boolean
   onAdd: (author: string, content: string, parentId?: string | null) => Promise<void>
-  onDelete: (id: string) => void
+  onDelete: (id: string) => Promise<void>
 }
 
 export default function CommentThread({ comments, loading, onAdd, onDelete }: Props) {

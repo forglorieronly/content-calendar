@@ -36,28 +36,38 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
   const dayNum = format(date, 'd')
   const visible = posts.slice(0, 3)
   const overflow = posts.length - 3
+  const label = `${format(date, 'EEEE, MMMM d')}, ${posts.length} post${posts.length !== 1 ? 's' : ''}`
 
   return (
     <div
       onClick={onClick}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick()
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={label}
       className={`
-        relative min-h-[120px] p-2 rounded-lg cursor-pointer border transition-all duration-150 group
+        relative min-h-[110px] p-2 rounded-lg cursor-pointer border transition-all duration-150 group focus-visible:outline-2 focus-visible:outline-brand-teal focus-visible:outline-offset-1
         ${isCurrentMonth
-          ? 'bg-[#1e1e1e] border-[#333] hover:border-[#13BDCE] hover:bg-[#242424]'
-          : 'bg-[#181818] border-[#282828] opacity-40 hover:opacity-60'}
-        ${isToday ? 'border-[#13BDCE] ring-1 ring-[#13BDCE]/30' : ''}
+          ? 'bg-surface-card border-border-muted hover:border-brand-teal hover:bg-surface-header'
+          : 'bg-surface-dim border-border-subtle opacity-40 hover:opacity-60'}
+        ${isToday ? 'border-brand-teal ring-1 ring-brand-teal/30' : ''}
       `}
     >
       {/* Day number */}
       <div className="flex items-start justify-between mb-1">
         <span className={`
           text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full transition-colors
-          ${isToday ? 'bg-[#13BDCE] text-[#2C2C2C]' : 'text-gray-300 group-hover:text-white'}
+          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-300 group-hover:text-white'}
         `}>
           {dayNum}
         </span>
         {posts.length > 0 && (
-          <span className="text-xs text-[#13BDCE] font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+          <span className="text-xs text-brand-teal font-medium opacity-0 group-hover:opacity-100 transition-opacity">
             +Add
           </span>
         )}
@@ -78,14 +88,14 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
           </div>
         ))}
         {overflow > 0 && (
-          <div className="text-xs text-[#13BDCE] pl-1">+{overflow} more</div>
+          <div className="text-xs text-brand-teal pl-1">+{overflow} more</div>
         )}
       </div>
 
       {/* Add button shown on empty days */}
       {posts.length === 0 && (
         <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-lg">
-          <div className="w-7 h-7 rounded-full border-2 border-dashed border-[#13BDCE]/60 flex items-center justify-center text-[#13BDCE]/60">
+          <div className="w-7 h-7 rounded-full border-2 border-dashed border-brand-teal/60 flex items-center justify-center text-brand-teal/60">
             <span className="text-lg leading-none mb-0.5">+</span>
           </div>
         </div>
