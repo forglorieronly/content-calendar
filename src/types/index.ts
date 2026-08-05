@@ -1,4 +1,4 @@
-export type Platform = 'instagram' | 'linkedin'
+export type Platform = 'facebook' | 'instagram' | 'linkedin'
 export type PostType = 'single' | 'carousel' | 'video'
 export type PostStatus = 'draft' | 'in_review' | 'approved' | 'published'
 
@@ -44,9 +44,15 @@ export const STATUS_LABELS: Record<PostStatus, string> = {
 
 export const STATUS_COLORS: Record<PostStatus, string> = {
   draft: '#6b7280',
-  in_review: '#f59e0b',
-  approved: '#10b981',
-  published: '#13BDCE',
+  in_review: '#d97706',
+  approved: '#059669',
+  published: '#0FA8B8',
+}
+
+export const PLATFORM_LABELS: Record<Platform, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
 }
 
 export const POST_TYPE_LABELS: Record<PostType, string> = {

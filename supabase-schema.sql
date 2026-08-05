@@ -5,7 +5,7 @@
 create table if not exists posts (
   id uuid primary key default gen_random_uuid(),
   date date not null,
-  platform text not null check (platform in ('instagram', 'linkedin')),
+  platform text not null check (platform in ('instagram', 'linkedin', 'facebook')),
   post_type text not null check (post_type in ('single', 'carousel', 'video')),
   caption text not null default '',
   status text not null default 'draft' check (status in ('draft', 'in_review', 'approved', 'published')),
@@ -33,6 +33,10 @@ create table if not exists comments (
   content text not null,
   created_at timestamptz not null default now()
 );
+
+-- Migration for existing databases (adds 'facebook' as a valid platform):
+-- alter table posts drop constraint posts_platform_check;
+-- alter table posts add constraint posts_platform_check check (platform in ('instagram', 'linkedin', 'facebook'));
 
 -- Indexes
 create index if not exists posts_date_idx on posts(date);

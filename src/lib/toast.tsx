@@ -56,7 +56,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 ? 'bg-red-950/90 border-red-500/40 text-red-200'
                 : t.kind === 'success'
                 ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200'
-                : 'bg-surface-header border-border text-gray-200'
+                : 'bg-surface-header border-border text-gray-900'
             }`}
           >
             <span className="shrink-0 mt-0.5">

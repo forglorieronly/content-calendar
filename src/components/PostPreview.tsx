@@ -280,7 +280,7 @@ export function LinkedInPreview({ post }: { post: Post }) {
 }
 
 export default function PostPreview({ post }: { post: Post }) {
-  return post.platform === 'instagram'
-    ? <InstagramPreview post={post} />
-    : <LinkedInPreview post={post} />
+  if (post.platform === 'facebook') return <FacebookPreview post={post} />
+  if (post.platform === 'linkedin') return <LinkedInPreview post={post} />
+  return <InstagramPreview post={post} />
 }

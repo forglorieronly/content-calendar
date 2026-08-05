@@ -1,6 +1,7 @@
 import { format } from 'date-fns'
-import type { Post, Platform } from '../types'
+import type { Post } from '../types'
 import { STATUS_COLORS } from '../types'
+import { PLATFORM_ICONS } from './icons'
 
 const PostTypeIcon = ({ type }: { type: Post['post_type'] }) => {
   if (type === 'carousel') return (
@@ -26,7 +27,6 @@ const PostTypeIcon = ({ type }: { type: Post['post_type'] }) => {
 interface Props {
   date: Date
   posts: Post[]
-  platform: Platform
   isCurrentMonth: boolean
   isToday: boolean
   onClick: () => void
@@ -62,7 +62,7 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
       <div className="flex items-start justify-between mb-1">
         <span className={`
           text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full transition-colors
-          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-300 group-hover:text-white'}
+          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-700 group-hover:text-gray-900'}
         `}>
           {dayNum}
         </span>
@@ -75,18 +75,22 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
 
       {/* Post chips */}
       <div className="flex flex-col gap-1">
-        {visible.map(post => (
-          <div
-            key={post.id}
-            className="flex items-center gap-1.5 px-1.5 py-1 rounded text-xs truncate"
-            style={{ backgroundColor: STATUS_COLORS[post.status] + '18', borderLeft: `2px solid ${STATUS_COLORS[post.status]}` }}
-          >
-            <PostTypeIcon type={post.post_type} />
-            <span className="truncate text-gray-300" style={{ maxWidth: '80px' }}>
-              {post.caption || '—'}
-            </span>
-          </div>
-        ))}
+        {visible.map(post => {
+          const PlatformIcon = PLATFORM_ICONS[post.platform]
+          return (
+            <div
+              key={post.id}
+              className="flex items-center gap-1.5 px-1.5 py-1 rounded text-xs truncate"
+              style={{ backgroundColor: STATUS_COLORS[post.status] + '18', borderLeft: `2px solid ${STATUS_COLORS[post.status]}` }}
+            >
+              <PlatformIcon className="w-3 h-3 shrink-0" />
+              <PostTypeIcon type={post.post_type} />
+              <span className="truncate text-gray-700" style={{ maxWidth: '68px' }}>
+                {post.caption || '—'}
+              </span>
+            </div>
+          )
+        })}
         {overflow > 0 && (
           <div className="text-xs text-brand-teal pl-1">+{overflow} more</div>
         )}

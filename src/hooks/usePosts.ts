@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase, STORAGE_BUCKET } from '../lib/supabase'
 import type { Post, Platform, PostType, PostStatus, PostMedia } from '../types'
 
-export function usePosts(year: number, month: number, platform: Platform) {
+export function usePosts(year: number, month: number) {
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -16,7 +16,6 @@ export function usePosts(year: number, month: number, platform: Platform) {
     const { data, error } = await supabase
       .from('posts')
       .select('*, media:post_media(*)')
-      .eq('platform', platform)
       .gte('date', startDate)
       .lte('date', endDate)
       .order('created_at', { ascending: true })
@@ -27,7 +26,7 @@ export function usePosts(year: number, month: number, platform: Platform) {
       setPosts(data as Post[])
     }
     setLoading(false)
-  }, [year, month, platform])
+  }, [year, month])
 
   useEffect(() => { fetchPosts() }, [fetchPosts])
 
