@@ -23,18 +23,18 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.error) {
       return (
-        <div className="min-h-screen bg-surface flex items-center justify-center p-6">
+        <div className="min-h-screen bg-page flex items-center justify-center p-6">
           <div className="max-w-sm w-full text-center flex flex-col items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
               <AlertIcon className="w-6 h-6" />
             </div>
-            <h1 className="text-lg font-bold text-white">Something went wrong</h1>
-            <p className="text-sm text-gray-400">
+            <h1 className="text-lg font-bold text-ink">Something went wrong</h1>
+            <p className="text-sm text-ink-muted">
               The app hit an unexpected error. Reloading usually fixes it.
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="mt-2 px-4 py-2 rounded-xl bg-brand-teal text-brand-dark font-bold text-sm hover:bg-brand-teal-hover transition-colors"
+              className="mt-2 px-4 py-2 rounded-xl bg-brand-teal-strong text-white font-bold text-sm hover:bg-brand-teal-hover transition-colors"
             >
               Reload
             </button>

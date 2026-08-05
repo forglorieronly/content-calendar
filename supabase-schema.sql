@@ -2,12 +2,17 @@
 -- Run this in your Supabase SQL editor
 
 -- Posts table
+-- One post carries a separate caption per platform: `caption` is the Instagram
+-- (primary) copy, with dedicated columns for LinkedIn and Facebook. Media is
+-- shared across all three.
 create table if not exists posts (
   id uuid primary key default gen_random_uuid(),
   date date not null,
-  platform text not null check (platform in ('instagram', 'linkedin')),
+  platform text not null check (platform in ('instagram', 'linkedin', 'facebook')),
   post_type text not null check (post_type in ('single', 'carousel', 'video')),
   caption text not null default '',
+  caption_linkedin text not null default '',
+  caption_facebook text not null default '',
   status text not null default 'draft' check (status in ('draft', 'in_review', 'approved', 'published')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

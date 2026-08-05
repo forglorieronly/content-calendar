@@ -56,7 +56,7 @@ function CommentInput({ onSubmit, placeholder = 'Add a comment…', compact, onC
           onChange={e => setAuthor(e.target.value)}
           placeholder="Your name"
           aria-label="Your name"
-          className="w-full bg-surface-inset border border-border-muted rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-teal transition-colors"
+          className="w-full bg-surface-inset border border-border-muted rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-faint focus:outline-none focus:border-brand-teal transition-colors"
         />
       )}
       <div className="flex gap-2">
@@ -67,24 +67,24 @@ function CommentInput({ onSubmit, placeholder = 'Add a comment…', compact, onC
           placeholder={placeholder}
           aria-label="Comment text"
           rows={compact ? 1 : 2}
-          className="flex-1 bg-surface-inset border border-border-muted rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-teal transition-colors resize-none"
+          className="flex-1 bg-surface-inset border border-border-muted rounded-lg px-3 py-2 text-sm text-ink placeholder-ink-faint focus:outline-none focus:border-brand-teal transition-colors resize-none"
         />
         <div className="flex flex-col gap-1">
           <button
             onClick={handleSubmit}
             disabled={loading || !author.trim() || !content.trim()}
-            className="px-3 py-2 bg-brand-teal text-brand-dark rounded-lg text-xs font-bold disabled:opacity-40 hover:bg-brand-teal-hover transition-colors"
+            className="px-3 py-2 bg-brand-teal-strong text-white rounded-lg text-xs font-bold disabled:opacity-40 hover:bg-brand-teal-hover transition-colors"
           >
             {loading ? '…' : 'Post'}
           </button>
           {onCancel && (
-            <button onClick={onCancel} className="px-3 py-1 text-xs text-gray-500 hover:text-white transition-colors">
+            <button onClick={onCancel} className="px-3 py-1 text-xs text-ink-faint hover:text-ink transition-colors">
               Cancel
             </button>
           )}
         </div>
       </div>
-      {!compact && <p className="text-xs text-gray-600">Tip: Ctrl+Enter to post</p>}
+      {!compact && <p className="text-xs text-ink-faint">Tip: Ctrl+Enter to post</p>}
     </div>
   )
 }
@@ -122,27 +122,27 @@ function CommentNode({ comment, depth, onReply, onDelete }: CommentNodeProps) {
     <div className={`flex gap-3 ${depth > 0 ? 'ml-8 mt-2' : 'mt-3'}`}>
       <Avatar name={comment.author_name} />
       <div className="flex-1 min-w-0">
-        <div className="bg-surface-card rounded-xl px-3 py-2">
+        <div className="bg-surface-inset rounded-xl px-3 py-2">
           <div className="flex items-center gap-2 mb-0.5">
-            <span className="text-sm font-semibold text-white">{comment.author_name}</span>
-            <span className="text-xs text-gray-500">
+            <span className="text-sm font-semibold text-ink">{comment.author_name}</span>
+            <span className="text-xs text-ink-faint">
               {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}
             </span>
           </div>
-          <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">{comment.content}</p>
+          <p className="text-sm text-ink leading-relaxed whitespace-pre-wrap">{comment.content}</p>
         </div>
 
         <div className="flex items-center gap-3 mt-1 ml-2">
           <button
             onClick={() => setReplying(r => !r)}
-            className="text-xs text-gray-500 hover:text-brand-teal transition-colors font-medium"
+            className="text-xs text-ink-faint hover:text-brand-teal transition-colors font-medium"
           >
             Reply
           </button>
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="text-xs text-gray-600 hover:text-red-400 disabled:opacity-50 transition-colors"
+            className="text-xs text-ink-faint hover:text-red-600 disabled:opacity-50 transition-colors"
           >
             Delete
           </button>
@@ -183,18 +183,18 @@ interface Props {
 export default function CommentThread({ comments, loading, onAdd, onDelete }: Props) {
   return (
     <div>
-      <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">
+      <h3 className="text-sm font-semibold text-ink-muted uppercase tracking-wider mb-3">
         Comments ({comments.reduce((acc, c) => acc + 1 + (c.replies?.length ?? 0), 0)})
       </h3>
 
       <CommentInput onSubmit={(a, c) => onAdd(a, c, null)} />
 
       {loading && (
-        <div className="text-center py-6 text-gray-500 text-sm">Loading comments…</div>
+        <div className="text-center py-6 text-ink-faint text-sm">Loading comments…</div>
       )}
 
       {!loading && comments.length === 0 && (
-        <div className="text-center py-8 text-gray-600 text-sm">
+        <div className="text-center py-8 text-ink-faint text-sm">
           No comments yet. Be the first to leave feedback!
         </div>
       )}

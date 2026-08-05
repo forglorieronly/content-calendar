@@ -1,21 +1,74 @@
 import { useState } from 'react'
-import type { Post } from '../types'
+import type { Post, Platform, PostMedia } from '../types'
+import { captionFor } from '../types'
 import { ChevronLeftIcon, ChevronRightIcon, ImagePlaceholderIcon } from './icons'
 
 const AVATAR = (name: string) => `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=13BDCE&color=2C2C2C&size=40`
 
-// ── Instagram Preview ──────────────────────────────────────────────────────────
-function InstagramPreview({ post }: { post: Post }) {
+/** Shared shell so all three previews sit at the same width in the preview panel. */
+const CARD = 'bg-white rounded-xl overflow-hidden w-full max-w-[440px] mx-auto shadow-lg ring-1 ring-black/5 text-black'
+
+const EmptyMedia = ({ iconClass = 'w-12 h-12' }: { iconClass?: string }) => (
+  <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-gray-400">
+    <ImagePlaceholderIcon className={iconClass} />
+    <span className="text-sm">No media yet</span>
+  </div>
+)
+
+/** Prev/next arrows + the carousel state shared by every platform's media area. */
+function useCarousel(media: PostMedia[]) {
   const [slide, setSlide] = useState(0)
+  const safeSlide = Math.min(slide, Math.max(media.length - 1, 0))
+  return {
+    slide: safeSlide,
+    current: media[safeSlide],
+    hasPrev: safeSlide > 0,
+    hasNext: safeSlide < media.length - 1,
+    prev: () => setSlide(s => s - 1),
+    next: () => setSlide(s => s + 1),
+  }
+}
+
+function CarouselArrows({ size = 'w-7 h-7', onPrev, onNext, hasPrev, hasNext }: {
+  size?: string
+  onPrev: () => void
+  onNext: () => void
+  hasPrev: boolean
+  hasNext: boolean
+}) {
+  const base = `absolute top-1/2 -translate-y-1/2 bg-white/80 rounded-full ${size} flex items-center justify-center shadow text-[#333]`
+  return (
+    <>
+      {hasPrev && (
+        <button onClick={onPrev} aria-label="Previous slide" className={`${base} left-2`}>
+          <ChevronLeftIcon className="w-4 h-4" />
+        </button>
+      )}
+      {hasNext && (
+        <button onClick={onNext} aria-label="Next slide" className={`${base} right-2`}>
+          <ChevronRightIcon className="w-4 h-4" />
+        </button>
+      )}
+    </>
+  )
+}
+
+function MediaFrame({ media }: { media: PostMedia }) {
+  return media.file_type.startsWith('video/')
+    ? <video src={media.file_url} className="w-full h-full object-cover" controls />
+    : <img src={media.file_url} alt="" className="w-full h-full object-cover" />
+}
+
+// ── Instagram Preview ──────────────────────────────────────────────────────────
+function InstagramPreview({ post, caption }: { post: Post; caption: string }) {
   const media = post.media ?? []
-  const hasMedia = media.length > 0
-  const currentMedia = media[slide]
+  const carousel = useCarousel(media)
 
   return (
-    <div className="bg-white rounded-xl overflow-hidden w-full max-w-[380px] mx-auto shadow-2xl text-black">
+    <div className={CARD}>
       {/* Header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
-        <img src={AVATAR('Your Brand')} alt="Your Brand avatar" className="w-9 h-9 rounded-full ring-2 ring-brand-teal" />
+        <img src={AVATAR('Your Brand')} alt="" className="w-9 h-9 rounded-full ring-2 ring-brand-teal" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold leading-tight">your_brand</p>
           <p className="text-xs text-gray-500">Sponsored</p>
@@ -27,41 +80,22 @@ function InstagramPreview({ post }: { post: Post }) {
 
       {/* Media */}
       <div className="relative bg-gray-100 aspect-square">
-        {hasMedia ? (
+        {carousel.current ? (
           <>
-            {currentMedia.file_type.startsWith('video/') ? (
-              <video src={currentMedia.file_url} className="w-full h-full object-cover" controls />
-            ) : (
-              <img src={currentMedia.file_url} alt="" className="w-full h-full object-cover" />
-            )}
+            <MediaFrame media={carousel.current} />
             {media.length > 1 && (
               <>
-                {slide > 0 && (
-                  <button onClick={() => setSlide(s => s - 1)} aria-label="Previous slide" className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-7 h-7 flex items-center justify-center shadow text-[#333]">
-                    <ChevronLeftIcon className="w-4 h-4" />
-                  </button>
-                )}
-                {slide < media.length - 1 && (
-                  <button onClick={() => setSlide(s => s + 1)} aria-label="Next slide" className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-7 h-7 flex items-center justify-center shadow text-[#333]">
-                    <ChevronRightIcon className="w-4 h-4" />
-                  </button>
-                )}
+                <CarouselArrows hasPrev={carousel.hasPrev} hasNext={carousel.hasNext} onPrev={carousel.prev} onNext={carousel.next} />
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
-                  {media.map((_, i) => (
-                    <div key={i} className={`w-1.5 h-1.5 rounded-full transition-colors ${i === slide ? 'bg-white' : 'bg-white/40'}`} />
+                  {media.map((m, i) => (
+                    <div key={m.id} className={`w-1.5 h-1.5 rounded-full transition-colors ${i === carousel.slide ? 'bg-white' : 'bg-white/40'}`} />
                   ))}
                 </div>
               </>
             )}
           </>
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-gray-400">
-            <ImagePlaceholderIcon className="w-12 h-12" />
-            <span className="text-sm">No media yet</span>
-          </div>
-        )}
+        ) : <EmptyMedia />}
 
-        {/* Post type badge */}
         {post.post_type !== 'single' && (
           <div className="absolute top-2 right-2 bg-black/60 rounded-md px-2 py-0.5 text-white text-xs font-medium">
             {post.post_type === 'carousel' ? '🎠 Carousel' : '▶ Video'}
@@ -81,30 +115,38 @@ function InstagramPreview({ post }: { post: Post }) {
 
       {/* Caption */}
       <div className="px-4 pb-4">
-        <p className="text-sm leading-relaxed">
+        <p className="text-sm leading-relaxed whitespace-pre-wrap">
           <span className="font-semibold mr-1">your_brand</span>
-          {post.caption || <span className="text-gray-400 italic">No caption yet…</span>}
+          {caption || <span className="text-gray-400 italic">No caption yet…</span>}
         </p>
       </div>
     </div>
   )
 }
 
-// ── LinkedIn Preview ───────────────────────────────────────────────────────────
-function LinkedInPreview({ post }: { post: Post }) {
-  const [slide, setSlide] = useState(0)
-  const media = post.media ?? []
-  const hasMedia = media.length > 0
-  const currentMedia = media[slide]
+/** Caption with a "see more" fold, as LinkedIn and Facebook both do. */
+function FoldedCaption({ caption, limit }: { caption: string; limit: number }) {
   const [expanded, setExpanded] = useState(false)
-  const captionTruncate = 150
-  const needsTruncate = post.caption.length > captionTruncate
+  if (!caption) return <span className="text-gray-400 italic">No caption yet…</span>
+  if (caption.length <= limit || expanded) return <>{caption}</>
+  return (
+    <>
+      {caption.slice(0, limit)}…{' '}
+      <button className="text-gray-500 font-medium" onClick={() => setExpanded(true)}>see more</button>
+    </>
+  )
+}
+
+// ── LinkedIn Preview ───────────────────────────────────────────────────────────
+function LinkedInPreview({ post, caption }: { post: Post; caption: string }) {
+  const media = post.media ?? []
+  const carousel = useCarousel(media)
 
   return (
-    <div className="bg-white rounded-xl overflow-hidden w-full max-w-[420px] mx-auto shadow-2xl text-black">
+    <div className={CARD}>
       {/* Header */}
       <div className="flex items-start gap-3 px-4 pt-4 pb-3">
-        <img src={AVATAR('Your Brand')} alt="Your Brand avatar" className="w-12 h-12 rounded-full" />
+        <img src={AVATAR('Your Brand')} alt="" className="w-12 h-12 rounded-full" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold leading-tight">Your Brand</p>
           <p className="text-xs text-gray-500">Your company • 1st</p>
@@ -115,50 +157,27 @@ function LinkedInPreview({ post }: { post: Post }) {
 
       {/* Caption */}
       <div className="px-4 pb-3">
-        <p className="text-sm leading-relaxed text-gray-800">
-          {post.caption
-            ? (needsTruncate && !expanded
-              ? <>{post.caption.slice(0, captionTruncate)}… <button className="text-gray-500 font-medium" onClick={() => setExpanded(true)}>see more</button></>
-              : post.caption)
-            : <span className="text-gray-400 italic">No caption yet…</span>
-          }
+        <p className="text-sm leading-relaxed text-gray-800 whitespace-pre-wrap">
+          <FoldedCaption caption={caption} limit={150} />
         </p>
       </div>
 
       {/* Media */}
-      {hasMedia && (
-        <div className="relative bg-gray-100 aspect-video">
-          {currentMedia.file_type.startsWith('video/') ? (
-            <video src={currentMedia.file_url} className="w-full h-full object-cover" controls />
-          ) : (
-            <img src={currentMedia.file_url} alt="" className="w-full h-full object-cover" />
-          )}
-          {media.length > 1 && (
-            <>
-              {slide > 0 && (
-                <button onClick={() => setSlide(s => s - 1)} aria-label="Previous slide" className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-8 h-8 flex items-center justify-center shadow text-[#333]">
-                  <ChevronLeftIcon className="w-4 h-4" />
-                </button>
-              )}
-              {slide < media.length - 1 && (
-                <button onClick={() => setSlide(s => s + 1)} aria-label="Next slide" className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-8 h-8 flex items-center justify-center shadow text-[#333]">
-                  <ChevronRightIcon className="w-4 h-4" />
-                </button>
-              )}
-              <div className="absolute bottom-3 right-3 bg-black/60 text-white text-xs px-2 py-0.5 rounded">
-                {slide + 1} / {media.length}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {!hasMedia && (
-        <div className="bg-gray-100 h-48 flex flex-col items-center justify-center gap-2 text-gray-400">
-          <ImagePlaceholderIcon className="w-10 h-10" />
-          <span className="text-sm">No media yet</span>
-        </div>
-      )}
+      <div className="relative bg-gray-100 aspect-video">
+        {carousel.current ? (
+          <>
+            <MediaFrame media={carousel.current} />
+            {media.length > 1 && (
+              <>
+                <CarouselArrows size="w-8 h-8" hasPrev={carousel.hasPrev} hasNext={carousel.hasNext} onPrev={carousel.prev} onNext={carousel.next} />
+                <div className="absolute bottom-3 right-3 bg-black/60 text-white text-xs px-2 py-0.5 rounded">
+                  {carousel.slide + 1} / {media.length}
+                </div>
+              </>
+            )}
+          </>
+        ) : <EmptyMedia iconClass="w-10 h-10" />}
+      </div>
 
       {/* Reactions */}
       <div className="flex items-center justify-between px-4 py-1 border-b border-gray-100">
@@ -181,8 +200,80 @@ function LinkedInPreview({ post }: { post: Post }) {
   )
 }
 
-export default function PostPreview({ post }: { post: Post }) {
-  return post.platform === 'instagram'
-    ? <InstagramPreview post={post} />
-    : <LinkedInPreview post={post} />
+// ── Facebook Preview ───────────────────────────────────────────────────────────
+function FacebookPreview({ post, caption }: { post: Post; caption: string }) {
+  const media = post.media ?? []
+  const carousel = useCarousel(media)
+
+  return (
+    <div className={CARD}>
+      {/* Header */}
+      <div className="flex items-center gap-3 px-4 pt-4 pb-3">
+        <img src={AVATAR('Your Brand')} alt="" className="w-10 h-10 rounded-full" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold leading-tight">Your Brand</p>
+          <p className="text-xs text-gray-500">Sponsored · 🌐</p>
+        </div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#999" strokeWidth="2" className="w-5 h-5">
+          <circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>
+        </svg>
+      </div>
+
+      {/* Caption */}
+      <div className="px-4 pb-3">
+        <p className="text-sm leading-relaxed text-gray-800 whitespace-pre-wrap">
+          <FoldedCaption caption={caption} limit={200} />
+        </p>
+      </div>
+
+      {/* Media */}
+      <div className="relative bg-gray-100 aspect-[4/3]">
+        {carousel.current ? (
+          <>
+            <MediaFrame media={carousel.current} />
+            {media.length > 1 && (
+              <>
+                <CarouselArrows size="w-8 h-8" hasPrev={carousel.hasPrev} hasNext={carousel.hasNext} onPrev={carousel.prev} onNext={carousel.next} />
+                <div className="absolute bottom-3 right-3 bg-black/60 text-white text-xs px-2 py-0.5 rounded">
+                  {carousel.slide + 1} / {media.length}
+                </div>
+              </>
+            )}
+          </>
+        ) : <EmptyMedia iconClass="w-10 h-10" />}
+      </div>
+
+      {/* Reactions */}
+      <div className="flex items-center justify-between px-4 py-2">
+        <div className="flex items-center gap-1 text-xs text-gray-500">
+          <span>👍❤️</span>
+          <span>238</span>
+        </div>
+        <span className="text-xs text-gray-500">31 comments · 12 shares</span>
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center justify-around px-2 py-1 border-t border-gray-100">
+        {[['👍', 'Like'], ['💬', 'Comment'], ['↗', 'Share']].map(([icon, label]) => (
+          <button key={label} className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded text-sm font-medium text-[#1877F2] hover:bg-gray-100 transition-colors">
+            <span>{icon}</span>{label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+interface Props {
+  post: Post
+  /** Which platform to render — independent of `post.platform`, so the editor can preview all three. */
+  platform: Platform
+}
+
+export default function PostPreview({ post, platform }: Props) {
+  const caption = captionFor(post, platform)
+  // Keyed so switching platforms resets carousel/fold state rather than carrying it over.
+  if (platform === 'instagram') return <InstagramPreview key="instagram" post={post} caption={caption} />
+  if (platform === 'facebook') return <FacebookPreview key="facebook" post={post} caption={caption} />
+  return <LinkedInPreview key="linkedin" post={post} caption={caption} />
 }
