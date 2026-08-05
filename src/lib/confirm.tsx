@@ -27,7 +27,7 @@ function ConfirmDialog({ pending, onClose }: { pending: PendingConfirm; onClose:
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-4 modal-backdrop"
-      style={{ backgroundColor: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
+      style={{ backgroundColor: 'rgba(20,28,36,0.35)', backdropFilter: 'blur(4px)' }}
       onClick={e => { if (e.target === e.currentTarget) onClose(false) }}
     >
       <div
@@ -37,14 +37,14 @@ function ConfirmDialog({ pending, onClose }: { pending: PendingConfirm; onClose:
         aria-labelledby="confirm-dialog-title"
         className="bg-surface rounded-2xl w-full max-w-sm shadow-2xl border border-border modal-content p-5"
       >
-        <h2 id="confirm-dialog-title" className="text-base font-bold text-white mb-1.5">{pending.title}</h2>
+        <h2 id="confirm-dialog-title" className="text-base font-bold text-ink mb-1.5">{pending.title}</h2>
         {pending.description && (
-          <p className="text-sm text-gray-400 mb-5">{pending.description}</p>
+          <p className="text-sm text-ink-muted mb-5">{pending.description}</p>
         )}
         <div className="flex items-center justify-end gap-2 mt-2">
           <button
             onClick={() => onClose(false)}
-            className="px-4 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-surface-hover transition-colors"
+            className="px-4 py-2 rounded-xl text-sm font-medium text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors"
           >
             {pending.cancelLabel ?? 'Cancel'}
           </button>
@@ -52,8 +52,8 @@ function ConfirmDialog({ pending, onClose }: { pending: PendingConfirm; onClose:
             onClick={() => onClose(true)}
             className={`px-4 py-2 rounded-xl text-sm font-bold transition-colors ${
               pending.danger
-                ? 'bg-red-500 text-white hover:bg-red-600'
-                : 'bg-brand-teal text-brand-dark hover:bg-brand-teal-hover'
+                ? 'bg-red-500 text-ink hover:bg-red-600'
+                : 'bg-brand-teal-strong text-white hover:bg-brand-teal-hover'
             }`}
           >
             {pending.confirmLabel ?? 'Confirm'}

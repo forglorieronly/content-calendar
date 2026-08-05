@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
 import type { Post, Platform } from '../types'
-import { STATUS_COLORS } from '../types'
+import { STATUS_COLORS, captionFor } from '../types'
 
 const PostTypeIcon = ({ type }: { type: Post['post_type'] }) => {
   if (type === 'carousel') return (
@@ -32,7 +32,7 @@ interface Props {
   onClick: () => void
 }
 
-export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onClick }: Props) {
+export default function CalendarDay({ date, posts, platform, isCurrentMonth, isToday, onClick }: Props) {
   const dayNum = format(date, 'd')
   const visible = posts.slice(0, 3)
   const overflow = posts.length - 3
@@ -62,12 +62,12 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
       <div className="flex items-start justify-between mb-1">
         <span className={`
           text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full transition-colors
-          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-300 group-hover:text-white'}
+          ${isToday ? 'bg-brand-teal-strong text-white' : 'text-ink'}
         `}>
           {dayNum}
         </span>
         {posts.length > 0 && (
-          <span className="text-xs text-brand-teal font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+          <span className="text-xs text-brand-teal-hover font-medium opacity-0 group-hover:opacity-100 transition-opacity">
             +Add
           </span>
         )}
@@ -82,13 +82,13 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
             style={{ backgroundColor: STATUS_COLORS[post.status] + '18', borderLeft: `2px solid ${STATUS_COLORS[post.status]}` }}
           >
             <PostTypeIcon type={post.post_type} />
-            <span className="truncate text-gray-300" style={{ maxWidth: '80px' }}>
-              {post.caption || '—'}
+            <span className="truncate text-ink" style={{ maxWidth: '80px' }}>
+              {captionFor(post, platform) || '—'}
             </span>
           </div>
         ))}
         {overflow > 0 && (
-          <div className="text-xs text-brand-teal pl-1">+{overflow} more</div>
+          <div className="text-xs text-brand-teal-hover pl-1">+{overflow} more</div>
         )}
       </div>
 

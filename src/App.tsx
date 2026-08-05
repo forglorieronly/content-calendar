@@ -61,21 +61,21 @@ export default function App() {
   const approvedPosts = posts.filter(p => p.status === 'approved' || p.status === 'published').length
 
   return (
-    <div className="min-h-screen bg-surface flex flex-col">
+    <div className="min-h-screen bg-page flex flex-col">
       {/* ── Header ── */}
-      <header className="border-b border-border bg-surface-header sticky top-0 z-40">
+      <header className="border-b border-border bg-surface sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-2.5 mr-2">
-            <div className="w-9 h-9 rounded-xl bg-brand-teal flex items-center justify-center shrink-0">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2C2C2C" strokeWidth="2.5" className="w-5 h-5">
+            <div className="w-9 h-9 rounded-xl bg-brand-teal-strong text-white flex items-center justify-center shrink-0">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-5 h-5">
                 <rect x="3" y="4" width="18" height="18" rx="2"/>
                 <path d="M16 2v4M8 2v4M3 10h18"/>
                 <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
               </svg>
             </div>
             <div>
-              <h1 className="text-base font-bold text-white leading-tight">Content Calendar</h1>
-              <p className="text-xs text-gray-500 leading-tight">Team workspace</p>
+              <h1 className="text-base font-bold text-ink leading-tight">Content Calendar</h1>
+              <p className="text-xs text-ink-faint leading-tight">Team workspace</p>
             </div>
           </div>
 
@@ -83,9 +83,9 @@ export default function App() {
 
           <div className="flex-1" />
 
-          <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500">
-            <span><span className="text-white font-semibold">{totalPosts}</span> this month</span>
-            <span><span className="text-brand-teal font-semibold">{approvedPosts}</span> approved</span>
+          <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-ink-faint">
+            <span><span className="text-ink font-semibold">{totalPosts}</span> this month</span>
+            <span><span className="text-brand-teal-hover font-semibold">{approvedPosts}</span> approved</span>
           </div>
         </div>
       </header>
@@ -98,32 +98,32 @@ export default function App() {
             <button
               onClick={handlePrev}
               aria-label="Previous month"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-surface-hover border border-border transition-all"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-hover border border-border transition-all"
             >
               <ChevronLeftIcon />
             </button>
             <button
               onClick={handleNext}
               aria-label="Next month"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-surface-hover border border-border transition-all"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-hover border border-border transition-all"
             >
               <ChevronRightIcon />
             </button>
-            <h2 className="text-xl sm:text-2xl font-bold text-white ml-2">
+            <h2 className="text-xl sm:text-2xl font-bold text-ink ml-2">
               {format(currentDate, 'MMMM yyyy')}
             </h2>
           </div>
 
           <button
             onClick={handleToday}
-            className="px-4 py-2 text-sm font-medium rounded-xl border border-border text-gray-400 hover:text-white hover:border-brand-teal/50 transition-all"
+            className="px-4 py-2 text-sm font-medium rounded-xl border border-border text-ink-muted hover:text-ink hover:border-brand-teal transition-all"
           >
             Today
           </button>
         </div>
 
         {/* Status legend */}
-        <div className="flex items-center gap-4 mb-4 text-xs text-gray-500 flex-wrap">
+        <div className="flex items-center gap-4 mb-4 text-xs text-ink-faint flex-wrap">
           {LEGEND_STATUSES.map(status => (
             <div key={status} className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: STATUS_COLORS[status] }} />
@@ -136,24 +136,24 @@ export default function App() {
         {loading ? (
           <div className="flex items-center justify-center h-96">
             <div className="flex flex-col items-center gap-3">
-              <svg className="w-8 h-8 animate-spin text-brand-teal" viewBox="0 0 24 24" fill="none">
+              <svg className="w-8 h-8 animate-spin text-brand-teal-strong" viewBox="0 0 24 24" fill="none">
                 <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity=".2" strokeWidth="3"/>
-                <path d="M12 2a10 10 0 0 1 10 10" stroke="#13BDCE" strokeWidth="3" strokeLinecap="round"/>
+                <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
               </svg>
-              <span className="text-sm text-gray-500">Loading calendar…</span>
+              <span className="text-sm text-ink-faint">Loading calendar…</span>
             </div>
           </div>
         ) : error && posts.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-96 gap-3 text-center px-4">
-            <div className="w-10 h-10 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center">
               <AlertIcon className="w-5 h-5" />
             </div>
-            <p className="text-sm text-gray-400 max-w-xs">
+            <p className="text-sm text-ink-muted max-w-xs">
               Couldn't reach the calendar data. Check your connection and Supabase configuration.
             </p>
             <button
               onClick={() => refetch()}
-              className="px-4 py-2 rounded-xl bg-brand-teal text-brand-dark font-bold text-sm hover:bg-brand-teal-hover transition-colors"
+              className="px-4 py-2 rounded-xl bg-brand-teal-strong text-white font-bold text-sm hover:bg-brand-teal-hover transition-colors"
             >
               Retry
             </button>

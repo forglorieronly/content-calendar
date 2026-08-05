@@ -1,73 +1,45 @@
-# React + TypeScript + Vite
+# Content Calendar
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A team content calendar for planning Instagram, LinkedIn, and Facebook posts — monthly
+grid, per-day post editor with a live platform preview, media uploads, statuses, and
+threaded comments. React 19 + TypeScript + Vite + Tailwind v4, backed by Supabase.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+cp .env.example .env    # fill in your Supabase project URL + anon key
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+In your Supabase project:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+1. Run `supabase-schema.sql` in the SQL editor — **new projects only**. It mirrors the
+   existing schema; running it against a live project is not needed and not safe.
+2. Create a public storage bucket named `post-media` for uploads.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Scripts: `npm run dev`, `npm run build`, `npm run lint`, `npm run preview`.
+
+## How posts work
+
+A post is one idea on one date. It carries a status, a post type, one shared set of
+media — and it can go out on **several networks at once** (`platforms`), each with its
+**own caption** (`captions`), so the same idea can be worded differently for Instagram,
+LinkedIn, and Facebook.
+
+"Publish To" in the editor picks the networks. The switcher above the live preview picks
+which one you're previewing and writing copy for — all three are always available there,
+so you can draft a caption before committing the post to that network.
+
+## Design invariants
+
+Three rules that must survive future changes (see `CLAUDE.md` for the full detail):
+
+1. **The app is light themed.** There is no dark theme and no theme toggle — don't add
+   `dark:` variants or a `prefers-color-scheme` branch.
+2. **All colour comes from the tokens in `src/index.css`.** No raw hex and no
+   `text-gray-*` / `bg-gray-*` in components. The platform preview cards are the one exception,
+   since they imitate the real networks.
+3. **The live preview sits beside the editor and is always mounted** at ≥1024px. It is
+   not a tab, and it must stay visible when you switch to Comments. Below 1024px it
+   falls back to a tab.
