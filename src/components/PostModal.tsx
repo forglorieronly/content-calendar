@@ -300,48 +300,51 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
       <div className="flex-1 overflow-y-auto">
         {/* ── EDIT TAB ── */}
         {tab === 'edit' && (
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
             {/* Left: form */}
             <div className="flex flex-col gap-4 min-w-0">
-              {/* Post type */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Post Type</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {POST_TYPES.map(t => (
-                    <button
-                      key={t}
-                      onClick={() => setPostType(t)}
-                      aria-pressed={postType === t}
-                      className={`py-2 rounded-lg text-sm font-medium border transition-all ${
-                        postType === t
-                          ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
-                          : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
-                      }`}
-                    >
-                      {POST_TYPE_LABELS[t]}
-                    </button>
-                  ))}
+              {/* Post type + Status */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Post type */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Post Type</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {POST_TYPES.map(t => (
+                      <button
+                        key={t}
+                        onClick={() => setPostType(t)}
+                        aria-pressed={postType === t}
+                        className={`py-2 rounded-lg text-sm font-medium border transition-all ${
+                          postType === t
+                            ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
+                            : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
+                        }`}
+                      >
+                        {POST_TYPE_LABELS[t]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Status */}
-              <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Status</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {STATUSES.map(s => (
-                    <button
-                      key={s}
-                      onClick={() => setStatus(s)}
-                      aria-pressed={status === s}
-                      className={`py-2 rounded-lg text-sm font-medium border transition-all ${
-                        status === s
-                          ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
-                          : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
-                      }`}
-                    >
-                      {STATUS_LABELS[s]}
-                    </button>
-                  ))}
+                {/* Status */}
+                <div>
+                  <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Status</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {STATUSES.map(s => (
+                      <button
+                        key={s}
+                        onClick={() => setStatus(s)}
+                        aria-pressed={status === s}
+                        className={`py-2 rounded-lg text-sm font-medium border transition-all ${
+                          status === s
+                            ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
+                            : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
+                        }`}
+                      >
+                        {STATUS_LABELS[s]}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
@@ -520,7 +523,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden p-4 modal-backdrop"
       style={{ backgroundColor: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
       onClick={e => { if (e.target === e.currentTarget) requestClose() }}
     >
@@ -529,7 +532,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
         role="dialog"
         aria-modal="true"
         aria-labelledby="post-modal-title"
-        className={`bg-surface rounded-2xl w-full ${view.type === 'edit' ? 'max-w-3xl' : 'max-w-lg'} max-h-[90vh] flex flex-col shadow-2xl border border-border modal-content transition-[max-width] duration-200`}
+        className={`bg-surface rounded-2xl w-full min-w-0 ${view.type === 'edit' ? 'max-w-6xl' : 'max-w-lg'} max-h-[90vh] flex flex-col shadow-2xl border border-border modal-content transition-[max-width] duration-200`}
         onClick={e => e.stopPropagation()}
       >
         {/* Modal header */}
@@ -548,7 +551,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
         </div>
 
         {/* Modal body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 py-4">
           {view.type === 'list' && (
             <div className="fade-in">
               <DayPostList
