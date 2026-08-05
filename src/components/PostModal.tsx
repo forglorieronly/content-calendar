@@ -523,7 +523,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-x-hidden p-4 modal-backdrop"
       style={{ backgroundColor: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
       onClick={e => { if (e.target === e.currentTarget) requestClose() }}
     >
@@ -532,7 +532,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
         role="dialog"
         aria-modal="true"
         aria-labelledby="post-modal-title"
-        className={`bg-surface rounded-2xl w-full ${view.type === 'edit' ? 'max-w-6xl' : 'max-w-lg'} max-h-[90vh] flex flex-col shadow-2xl border border-border modal-content transition-[max-width] duration-200`}
+        className={`bg-surface rounded-2xl w-full min-w-0 ${view.type === 'edit' ? 'max-w-6xl' : 'max-w-lg'} max-h-[90vh] flex flex-col shadow-2xl border border-border modal-content transition-[max-width] duration-200`}
         onClick={e => e.stopPropagation()}
       >
         {/* Modal header */}
