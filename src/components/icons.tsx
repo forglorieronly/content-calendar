@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react'
+
 interface IconProps {
   className?: string
 }
@@ -64,3 +66,29 @@ export const CheckIcon = ({ className = 'w-5 h-5' }: IconProps) => (
     <path d="M20 6 9 17l-5-5"/>
   </svg>
 )
+
+export const FacebookGlyphIcon = ({ className = 'w-4 h-4' }: IconProps) => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.23.2 2.23.2v2.45h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/>
+  </svg>
+)
+
+export const InstagramGlyphIcon = ({ className = 'w-4 h-4' }: IconProps) => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+    <rect x="2" y="2" width="20" height="20" rx="5"/>
+    <circle cx="12" cy="12" r="4"/>
+    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+  </svg>
+)
+
+export const LinkedInGlyphIcon = ({ className = 'w-4 h-4' }: IconProps) => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" className={className}>
+    <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.38-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.13 2.07 2.07 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/>
+  </svg>
+)
+
+export const PLATFORM_ICONS: Record<import('../types').Platform, (props: IconProps) => ReactElement> = {
+  facebook: FacebookGlyphIcon,
+  instagram: InstagramGlyphIcon,
+  linkedin: LinkedInGlyphIcon,
+}

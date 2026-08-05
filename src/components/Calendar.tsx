@@ -4,7 +4,7 @@ import {
   eachDayOfInterval, isSameMonth, isToday, format
 } from 'date-fns'
 import CalendarDay from './CalendarDay'
-import type { Post, Platform } from '../types'
+import type { Post } from '../types'
 import { DATE_KEY_FORMAT } from '../lib/format'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -13,11 +13,10 @@ interface Props {
   year: number
   month: number
   posts: Post[]
-  platform: Platform
   onDayClick: (date: Date, posts: Post[]) => void
 }
 
-export default function Calendar({ year, month, posts, platform, onDayClick }: Props) {
+export default function Calendar({ year, month, posts, onDayClick }: Props) {
   const currentMonthDate = new Date(year, month - 1, 1)
 
   const days = useMemo(() => {
@@ -58,7 +57,6 @@ export default function Calendar({ year, month, posts, platform, onDayClick }: P
                 key={key}
                 date={date}
                 posts={dayPosts}
-                platform={platform}
                 isCurrentMonth={isSameMonth(date, currentMonthDate)}
                 isToday={isToday(date)}
                 onClick={() => onDayClick(date, dayPosts)}
