@@ -266,7 +266,7 @@ function FacebookPreview({ post, caption }: { post: Post; caption: string }) {
 
 interface Props {
   post: Post
-  /** Which platform to render — independent of `post.platform`, so the editor can preview all three. */
+  /** Which platform to render — independent of `post.platforms`, so the editor can preview all three. */
   platform: Platform
 }
 

@@ -14,9 +14,8 @@ npm run dev
 
 In your Supabase project:
 
-1. Run `supabase-schema.sql` in the SQL editor (new projects), **or**
-   `supabase-migration-002-platforms.sql` if your `posts` table predates Facebook
-   support and per-platform captions.
+1. Run `supabase-schema.sql` in the SQL editor — **new projects only**. It mirrors the
+   existing schema; running it against a live project is not needed and not safe.
 2. Create a public storage bucket named `post-media` for uploads.
 
 Scripts: `npm run dev`, `npm run build`, `npm run lint`, `npm run preview`.
@@ -24,9 +23,13 @@ Scripts: `npm run dev`, `npm run build`, `npm run lint`, `npm run preview`.
 ## How posts work
 
 A post is one idea on one date. It carries a status, a post type, one shared set of
-media — and a **separate caption per platform**, so the same idea can be worded
-differently for Instagram, LinkedIn, and Facebook. The switcher above the live preview
-changes both the preview and which caption you are editing.
+media — and it can go out on **several networks at once** (`platforms`), each with its
+**own caption** (`captions`), so the same idea can be worded differently for Instagram,
+LinkedIn, and Facebook.
+
+"Publish To" in the editor picks the networks. The switcher above the live preview picks
+which one you're previewing and writing copy for — all three are always available there,
+so you can draft a caption before committing the post to that network.
 
 ## Design invariants
 

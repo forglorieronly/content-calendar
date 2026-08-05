@@ -24,15 +24,17 @@ export interface Comment {
   replies?: Comment[]
 }
 
+/** Copy keyed by platform, as stored in the `captions` jsonb column. */
+export type Captions = Partial<Record<Platform, string>>
+
 export interface Post {
   id: string
   date: string
-  platform: Platform
+  /** A post can target several networks at once — `platforms` text[] in Postgres. */
+  platforms: Platform[]
   post_type: PostType
-  /** Instagram / primary copy. Kept as `caption` so existing rows keep working. */
-  caption: string
-  caption_linkedin: string
-  caption_facebook: string
+  /** One caption per platform — `captions` jsonb in Postgres. */
+  captions: Captions
   status: PostStatus
   created_at: string
   updated_at: string
@@ -40,18 +42,14 @@ export interface Post {
   comments?: Comment[]
 }
 
-/** Which column on `posts` holds the copy for a given platform. */
-export const CAPTION_FIELD = {
-  instagram: 'caption',
-  linkedin: 'caption_linkedin',
-  facebook: 'caption_facebook',
-} as const satisfies Record<Platform, keyof Post>
-
-export type CaptionField = (typeof CAPTION_FIELD)[Platform]
-
-/** Reads a post's copy for one platform, tolerating rows written before the migration. */
+/** Reads a post's copy for one platform. Rows may have no entry for it yet. */
 export function captionFor(post: Post, platform: Platform): string {
-  return post[CAPTION_FIELD[platform]] ?? ''
+  return post.captions?.[platform] ?? ''
+}
+
+/** The platform a post is shown as when no filter context is available. */
+export function primaryPlatform(post: Post): Platform {
+  return post.platforms?.[0] ?? 'instagram'
 }
 
 export const PLATFORM_LABELS: Record<Platform, string> = {

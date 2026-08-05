@@ -43,30 +43,35 @@ returns; see the `isWide` effect in `PostEditor`.
 
 ## Per-platform captions
 
-A post has one date, one status, one set of media, and **three captions**:
+A post is **one row that can target several networks**, with **one caption per network**.
+There is no `platform` (singular) or `caption` (singular) column — do not reintroduce them.
 
-| Platform  | Column             | Read via                        |
-|-----------|--------------------|---------------------------------|
-| Instagram | `caption`          | `captionFor(post, 'instagram')` |
-| LinkedIn  | `caption_linkedin` | `captionFor(post, 'linkedin')`  |
-| Facebook  | `caption_facebook` | `captionFor(post, 'facebook')`  |
+| Column      | Type    | Notes                                                        |
+|-------------|---------|--------------------------------------------------------------|
+| `platforms` | `text[]`| Which networks this post goes out on. Check-constrained.      |
+| `captions`  | `jsonb` | Copy keyed by platform, e.g. `{"instagram": "…", "linkedin": "…"}` |
 
-Always read copy through `captionFor()` (`src/types/index.ts`) rather than touching
-`post.caption` directly — rows created before the migration may be missing the newer
-columns. The platform switcher above the preview drives both the preview *and* which
-caption the editor's textarea is bound to.
+- Read copy with `captionFor(post, platform)` (`src/types/index.ts`), never
+  `post.captions[p]` directly — a platform may have no entry yet.
+- Filter by platform with `.contains('platforms', [platform])` in `usePosts`, not `.eq()`.
+- The calendar's platform toggle decides which caption the chips and list rows display;
+  the switcher above the preview decides which one the editor's textarea is bound to.
+- The editor's "Publish To" control edits `platforms`, and enforces at least one — a post
+  with an empty array disappears from every filter.
+- Media and comments are shared across all of a post's platforms.
 
-`supabase-migration-002-platforms.sql` adds those columns and allows `'facebook'` as a
-platform; it must be run in the Supabase SQL editor once per project.
+`supabase-schema.sql` mirrors the live schema and is for **new** projects only. The live
+database is the source of truth; check it with the Supabase MCP tools before assuming a
+column exists.
 
 ## Adding a platform
 
-1. `src/types/index.ts` — extend `Platform`, `PLATFORMS`, `PLATFORM_LABELS`,
-   `CAPTION_FIELD`, `CAPTION_LIMITS`.
+1. `src/types/index.ts` — extend `Platform`, `PLATFORMS`, `PLATFORM_LABELS`, `CAPTION_LIMITS`.
 2. `src/components/icons.tsx` — add the mark and register it in `PLATFORM_ICONS`
-   (both `PlatformToggle` and the preview switcher read from there).
+   (`PlatformToggle`, the "Publish To" control and the preview switcher all read from there).
 3. `src/components/PostPreview.tsx` — add the renderer and dispatch to it.
-4. A migration widening the `posts_platform_check` constraint and adding the caption column.
+4. Widen the `posts_platforms_check` constraint in Postgres. No new column is needed —
+   `captions` is a jsonb map, so it absorbs the new key for free.
 
 Never branch on `platform === 'instagram' ? … : 'LinkedIn'`; use `PLATFORM_LABELS`, or
 a new platform silently renders as the wrong one.

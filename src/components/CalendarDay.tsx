@@ -32,7 +32,7 @@ interface Props {
   onClick: () => void
 }
 
-export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onClick }: Props) {
+export default function CalendarDay({ date, posts, platform, isCurrentMonth, isToday, onClick }: Props) {
   const dayNum = format(date, 'd')
   const visible = posts.slice(0, 3)
   const overflow = posts.length - 3
@@ -83,7 +83,7 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
           >
             <PostTypeIcon type={post.post_type} />
             <span className="truncate text-ink" style={{ maxWidth: '80px' }}>
-              {captionFor(post, post.platform) || '—'}
+              {captionFor(post, platform) || '—'}
             </span>
           </div>
         ))}

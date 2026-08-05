@@ -1,9 +1,9 @@
 import { useRef, useCallback, useEffect, useState } from 'react'
 import { format } from 'date-fns'
-import type { Post, Platform, PostType, PostStatus, PostMedia } from '../types'
+import type { Post, Platform, PostType, PostStatus, PostMedia, Captions } from '../types'
 import {
   POST_TYPE_LABELS, STATUS_LABELS, PLATFORMS, PLATFORM_LABELS,
-  CAPTION_LIMITS, captionFor,
+  CAPTION_LIMITS, captionFor, primaryPlatform,
 } from '../types'
 import { createPost, updatePost, deletePost, uploadMedia, deleteMedia } from '../hooks/usePosts'
 import { useComments } from '../hooks/useComments'
@@ -23,13 +23,24 @@ import { DATE_KEY_FORMAT } from '../lib/format'
 const POST_TYPES = Object.keys(POST_TYPE_LABELS) as PostType[]
 const STATUSES = Object.keys(STATUS_LABELS) as PostStatus[]
 
-type Captions = Record<Platform, string>
+/** Editor-local captions: every platform present, so the textarea is never undefined. */
+type CaptionDraft = Record<Platform, string>
 
-const captionsOf = (post: Post): Captions => ({
+const captionsOf = (post: Post): CaptionDraft => ({
   instagram: captionFor(post, 'instagram'),
   linkedin: captionFor(post, 'linkedin'),
   facebook: captionFor(post, 'facebook'),
 })
+
+/** Only persist copy that was actually written, keeping the jsonb tidy. */
+const toStoredCaptions = (draft: CaptionDraft): Captions =>
+  PLATFORMS.reduce<Captions>((acc, p) => {
+    if (draft[p]) acc[p] = draft[p]
+    return acc
+  }, {})
+
+const samePlatforms = (a: Platform[], b: Platform[]) =>
+  a.length === b.length && PLATFORMS.every(p => a.includes(p) === b.includes(p))
 
 /** Shared styling for the selectable pill buttons (post type, status). */
 const optionButton = (active: boolean, size = 'py-2 rounded-lg') =>
@@ -175,11 +186,13 @@ function MediaUploader({ postId, media, onUploaded, onDeleted }: MediaUploaderPr
 // ── DayPostList (list of posts for a day) ─────────────────────────────────────
 interface DayPostListProps {
   posts: Post[]
+  /** Chips show the copy for the platform the calendar is filtered by. */
+  platform: Platform
   onSelect: (post: Post) => void
   onNewPost: () => void
 }
 
-function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
+function DayPostList({ posts, platform, onSelect, onNewPost }: DayPostListProps) {
   return (
     <div className="flex flex-col gap-2">
       {posts.map(post => (
@@ -204,8 +217,16 @@ function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
             <div className="flex items-center gap-2 mb-1">
               <StatusBadge status={post.status} />
               <span className="text-xs text-ink-faint">{POST_TYPE_LABELS[post.post_type]}</span>
+              {(post.platforms ?? []).length > 1 && (
+                <span className="flex items-center gap-1 text-ink-faint" title={post.platforms.map(p => PLATFORM_LABELS[p]).join(', ')}>
+                  {post.platforms.map(p => {
+                    const Icon = PLATFORM_ICONS[p]
+                    return <Icon key={p} className="w-3 h-3" />
+                  })}
+                </span>
+              )}
             </div>
-            <p className="text-sm text-ink-muted truncate">{captionFor(post, post.platform) || 'No caption'}</p>
+            <p className="text-sm text-ink-muted truncate">{captionFor(post, platform) || 'No caption'}</p>
           </div>
           <ChevronRightIcon className="w-4 h-4 shrink-0 text-ink-faint group-hover:text-brand-teal-hover transition-colors" />
         </button>
@@ -229,7 +250,12 @@ interface PreviewPanelProps {
   variant: 'panel' | 'tab'
 }
 
+/**
+ * All three platforms are always previewable, so you can draft copy for a network
+ * before committing the post to it. Ones the post does not target yet are dimmed.
+ */
 function PreviewPanel({ post, platform, onPlatformChange, variant }: PreviewPanelProps) {
+  const targeted = post.platforms ?? []
   return (
     <div className={variant === 'panel'
       ? 'flex flex-col min-h-0 h-full bg-surface-inset border border-border-muted rounded-2xl p-4'
@@ -245,19 +271,22 @@ function PreviewPanel({ post, platform, onPlatformChange, variant }: PreviewPane
           {PLATFORMS.map(p => {
             const Icon = PLATFORM_ICONS[p]
             const active = p === platform
+            const off = !targeted.includes(p)
             return (
               <button
                 key={p}
                 onClick={() => onPlatformChange(p)}
                 aria-pressed={active}
+                title={off ? `${PLATFORM_LABELS[p]} is not selected under "Publish To"` : undefined}
                 className={`flex-1 flex items-center justify-center gap-2 px-2 py-2 rounded-lg text-sm font-medium transition-all ${
                   active
                     ? 'bg-brand-teal-strong text-white shadow-sm'
-                    : 'text-ink-muted hover:text-ink hover:bg-surface-hover'
+                    : `hover:text-ink hover:bg-surface-hover ${off ? 'text-ink-faint' : 'text-ink-muted'}`
                 }`}
               >
                 <Icon />
                 {PLATFORM_LABELS[p]}
+                {off && <span aria-hidden="true" className={active ? 'opacity-70' : 'opacity-60'}>·</span>}
               </button>
             )
           })}
@@ -274,6 +303,8 @@ function PreviewPanel({ post, platform, onPlatformChange, variant }: PreviewPane
 // ── PostEditor ─────────────────────────────────────────────────────────────────
 interface PostEditorProps {
   post: Post
+  /** The platform the calendar is currently filtered by — the preview opens on it. */
+  filterPlatform: Platform
   onSave: (data: Partial<Post>) => Promise<void>
   onDelete: () => Promise<void>
   onMediaChange: () => void
@@ -281,11 +312,14 @@ interface PostEditorProps {
   onDirtyChange: (dirty: boolean) => void
 }
 
-function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChange }: PostEditorProps) {
-  const [captions, setCaptions] = useState<Captions>(() => captionsOf(post))
+function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onBack, onDirtyChange }: PostEditorProps) {
+  const [captions, setCaptions] = useState<CaptionDraft>(() => captionsOf(post))
+  const [platforms, setPlatforms] = useState<Platform[]>(() => post.platforms ?? [])
   const [status, setStatus] = useState<PostStatus>(post.status)
   const [postType, setPostType] = useState<PostType>(post.post_type)
-  const [activePlatform, setActivePlatform] = useState<Platform>(post.platform)
+  const [activePlatform, setActivePlatform] = useState<Platform>(
+    () => post.platforms?.includes(filterPlatform) ? filterPlatform : primaryPlatform(post)
+  )
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -303,17 +337,15 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
 
   const saved = captionsOf(post)
   const isDirty =
-    captions.instagram !== saved.instagram ||
-    captions.linkedin !== saved.linkedin ||
-    captions.facebook !== saved.facebook ||
+    PLATFORMS.some(p => captions[p] !== saved[p]) ||
+    !samePlatforms(platforms, post.platforms ?? []) ||
     status !== post.status ||
     postType !== post.post_type
 
   const livePost: Post = {
     ...post,
-    caption: captions.instagram,
-    caption_linkedin: captions.linkedin,
-    caption_facebook: captions.facebook,
+    captions: toStoredCaptions(captions),
+    platforms,
     status,
     post_type: postType,
   }
@@ -332,12 +364,19 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
   const applyToAllPlatforms = () =>
     setCaptions({ instagram: activeCaption, linkedin: activeCaption, facebook: activeCaption })
 
+  const togglePlatform = (p: Platform) =>
+    setPlatforms(current =>
+      current.includes(p)
+        // Keep at least one platform — a post with none would vanish from every filter.
+        ? (current.length > 1 ? current.filter(x => x !== p) : current)
+        : PLATFORMS.filter(x => current.includes(x) || x === p)
+    )
+
   const handleSave = async () => {
     setSaving(true)
     await onSave({
-      caption: captions.instagram,
-      caption_linkedin: captions.linkedin,
-      caption_facebook: captions.facebook,
+      captions: toStoredCaptions(captions),
+      platforms,
       status,
       post_type: postType,
     })
@@ -417,6 +456,30 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
           {/* ── EDIT TAB ── */}
           {tab === 'edit' && (
             <div className="flex flex-col gap-4">
+              {/* Platforms this post goes out on */}
+              <div>
+                <label className={fieldLabel}>Publish To</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {PLATFORMS.map(p => {
+                    const Icon = PLATFORM_ICONS[p]
+                    const on = platforms.includes(p)
+                    const isLast = on && platforms.length === 1
+                    return (
+                      <button
+                        key={p}
+                        onClick={() => togglePlatform(p)}
+                        aria-pressed={on}
+                        title={isLast ? 'A post must target at least one platform' : undefined}
+                        className={`${optionButton(on)} flex items-center justify-center gap-2 ${isLast ? 'cursor-default' : ''}`}
+                      >
+                        <Icon />
+                        {PLATFORM_LABELS[p]}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
               {/* Post type */}
               <div>
                 <label className={fieldLabel}>Post Type</label>
@@ -598,9 +661,10 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
     try {
       const post = await createPost({
         date: format(date, DATE_KEY_FORMAT),
-        platform,
+        // Starts on the platform you're browsing; add more from the editor.
+        platforms: [platform],
         post_type: newPostType,
-        caption: '',
+        captions: {},
         status: 'draft',
       })
       if (post) {
@@ -681,6 +745,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
             <div className="fade-in overflow-y-auto px-5 py-4">
               <DayPostList
                 posts={posts}
+                platform={platform}
                 onSelect={post => setView({ type: 'edit', post })}
                 onNewPost={() => setView({ type: 'create' })}
               />
@@ -727,6 +792,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
               <div className="flex-1 min-w-0">
                 <PostEditor
                   post={view.post}
+                  filterPlatform={platform}
                   onSave={data => handleSave(view.post, data)}
                   onDelete={() => handleDelete(view.post)}
                   onMediaChange={handleMediaChange}
