@@ -5,6 +5,7 @@ import { POST_TYPE_LABELS, STATUS_LABELS } from '../types'
 import { createPost, updatePost, deletePost, uploadMedia, deleteMedia } from '../hooks/usePosts'
 import { useComments } from '../hooks/useComments'
 import PostPreview from './PostPreview'
+import PlatformPreviewModal from './PlatformPreviewModal'
 import CommentThread from './CommentThread'
 import StatusBadge from './StatusBadge'
 import { XIcon, TrashIcon, DownloadIcon, CopyIcon, UploadIcon, ChevronLeftIcon, ChevronRightIcon, ImagePlaceholderIcon } from './icons'
@@ -213,6 +214,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
   const [deleting, setDeleting] = useState(false)
   const [copied, setCopied] = useState(false)
   const [tab, setTab] = useState<'edit' | 'preview' | 'comments'>('edit')
+  const [platformPreviewOpen, setPlatformPreviewOpen] = useState(false)
   const { comments, loading: commentsLoading, addComment, deleteComment } = useComments(post.id)
   const confirm = useConfirm()
 
@@ -396,9 +398,17 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
         {/* ── PREVIEW TAB ── */}
         {tab === 'preview' && (
           <div className="py-2">
-            <p className="text-xs text-gray-500 text-center mb-4">
-              Showing how this post will look on {post.platform === 'instagram' ? 'Instagram' : 'LinkedIn'}
-            </p>
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-xs text-gray-500">
+                Showing how this post will look on {post.platform === 'instagram' ? 'Instagram' : 'LinkedIn'}
+              </p>
+              <button
+                onClick={() => setPlatformPreviewOpen(true)}
+                className="shrink-0 text-xs font-medium px-2.5 py-1 rounded-lg border border-border-muted text-gray-400 hover:border-brand-teal/50 hover:text-brand-teal transition-all"
+              >
+                View on all platforms →
+              </button>
+            </div>
             <PostPreview post={livePost} />
           </div>
         )}
@@ -413,6 +423,10 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
           />
         )}
       </div>
+
+      {platformPreviewOpen && (
+        <PlatformPreviewModal post={livePost} onClose={() => setPlatformPreviewOpen(false)} />
+      )}
     </div>
   )
 }
