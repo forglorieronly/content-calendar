@@ -25,11 +25,11 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen bg-surface flex items-center justify-center p-6">
           <div className="max-w-sm w-full text-center flex flex-col items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-red-50 text-red-500 flex items-center justify-center">
               <AlertIcon className="w-6 h-6" />
             </div>
-            <h1 className="text-lg font-bold text-white">Something went wrong</h1>
-            <p className="text-sm text-gray-400">
+            <h1 className="text-lg font-bold text-gray-900">Something went wrong</h1>
+            <p className="text-sm text-gray-600">
               The app hit an unexpected error. Reloading usually fixes it.
             </p>
             <button

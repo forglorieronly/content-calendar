@@ -1,6 +1,6 @@
 import { format } from 'date-fns'
 import type { Post, Platform } from '../types'
-import { STATUS_COLORS } from '../types'
+import { STATUS_COLORS, getCaption } from '../types'
 
 const PostTypeIcon = ({ type }: { type: Post['post_type'] }) => {
   if (type === 'carousel') return (
@@ -32,7 +32,7 @@ interface Props {
   onClick: () => void
 }
 
-export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onClick }: Props) {
+export default function CalendarDay({ date, posts, platform, isCurrentMonth, isToday, onClick }: Props) {
   const dayNum = format(date, 'd')
   const visible = posts.slice(0, 3)
   const overflow = posts.length - 3
@@ -62,7 +62,7 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
       <div className="flex items-start justify-between mb-1">
         <span className={`
           text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full transition-colors
-          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-300 group-hover:text-white'}
+          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-700 group-hover:text-gray-900'}
         `}>
           {dayNum}
         </span>
@@ -82,8 +82,8 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
             style={{ backgroundColor: STATUS_COLORS[post.status] + '18', borderLeft: `2px solid ${STATUS_COLORS[post.status]}` }}
           >
             <PostTypeIcon type={post.post_type} />
-            <span className="truncate text-gray-300" style={{ maxWidth: '80px' }}>
-              {post.caption || '—'}
+            <span className="truncate text-gray-700" style={{ maxWidth: '80px' }}>
+              {getCaption(post, platform) || '—'}
             </span>
           </div>
         ))}

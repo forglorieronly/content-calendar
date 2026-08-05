@@ -1,7 +1,7 @@
 import { useRef, useCallback, useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import type { Post, Platform, PostType, PostStatus, PostMedia } from '../types'
-import { POST_TYPE_LABELS, STATUS_LABELS } from '../types'
+import { POST_TYPE_LABELS, STATUS_LABELS, PLATFORM_LABELS, ALL_PLATFORMS, getCaption } from '../types'
 import { createPost, updatePost, deletePost, uploadMedia, deleteMedia } from '../hooks/usePosts'
 import { useComments } from '../hooks/useComments'
 import PostPreview from './PostPreview'
@@ -130,10 +130,10 @@ function MediaUploader({ postId, media, onUploaded, onDeleted }: MediaUploaderPr
             </svg>
           ) : <UploadIcon />}
         </div>
-        <p className="text-sm text-gray-400 text-center">
+        <p className="text-sm text-gray-500 text-center">
           {uploading ? 'Uploading…' : 'Drop files here or click to upload'}
         </p>
-        <p className="text-xs text-gray-600">Images & videos supported</p>
+        <p className="text-xs text-gray-500">Images & videos supported</p>
         <input
           ref={fileRef}
           type="file"
@@ -150,11 +150,12 @@ function MediaUploader({ postId, media, onUploaded, onDeleted }: MediaUploaderPr
 // ── DayPostList (list of posts for a day) ─────────────────────────────────────
 interface DayPostListProps {
   posts: Post[]
+  platform: Platform
   onSelect: (post: Post) => void
   onNewPost: () => void
 }
 
-function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
+function DayPostList({ posts, platform, onSelect, onNewPost }: DayPostListProps) {
   return (
     <div className="flex flex-col gap-2">
       {posts.map(post => (
@@ -172,7 +173,7 @@ function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
                 <img src={post.media[0].file_url} alt="" className="w-full h-full object-cover" />
               )
             ) : (
-              <ImagePlaceholderIcon className="w-6 h-6 text-gray-600" />
+              <ImagePlaceholderIcon className="w-6 h-6 text-gray-500" />
             )}
           </div>
           <div className="flex-1 min-w-0">
@@ -180,9 +181,9 @@ function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
               <StatusBadge status={post.status} />
               <span className="text-xs text-gray-500">{POST_TYPE_LABELS[post.post_type]}</span>
             </div>
-            <p className="text-sm text-gray-300 truncate">{post.caption || 'No caption'}</p>
+            <p className="text-sm text-gray-700 truncate">{getCaption(post, platform) || 'No caption'}</p>
           </div>
-          <ChevronRightIcon className="w-4 h-4 shrink-0 text-gray-600 group-hover:text-brand-teal transition-colors" />
+          <ChevronRightIcon className="w-4 h-4 shrink-0 text-gray-500 group-hover:text-brand-teal transition-colors" />
         </button>
       ))}
       <button
@@ -206,7 +207,10 @@ interface PostEditorProps {
 }
 
 function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChange }: PostEditorProps) {
-  const [caption, setCaption] = useState(post.caption)
+  const [platforms, setPlatforms] = useState<Platform[]>(post.platforms)
+  const [captions, setCaptions] = useState<Partial<Record<Platform, string>>>(post.captions)
+  const [activeCaptionPlatform, setActiveCaptionPlatform] = useState<Platform>(post.platforms[0] ?? 'instagram')
+  const [previewPlatform, setPreviewPlatform] = useState<Platform>(post.platforms[0] ?? 'instagram')
   const [status, setStatus] = useState<PostStatus>(post.status)
   const [postType, setPostType] = useState<PostType>(post.post_type)
   const [saving, setSaving] = useState(false)
@@ -216,15 +220,37 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
   const { comments, loading: commentsLoading, addComment, deleteComment } = useComments(post.id)
   const confirm = useConfirm()
 
-  const isDirty = caption !== post.caption || status !== post.status || postType !== post.post_type
-  const livePost: Post = { ...post, caption, status, post_type: postType }
+  const caption = captions[activeCaptionPlatform] ?? ''
+
+  const togglePlatform = (p: Platform) => {
+    setPlatforms(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p])
+  }
+
+  useEffect(() => {
+    if (!platforms.includes(activeCaptionPlatform) && platforms.length > 0) {
+      setActiveCaptionPlatform(platforms[0])
+    }
+  }, [platforms, activeCaptionPlatform])
+
+  useEffect(() => {
+    if (!platforms.includes(previewPlatform) && platforms.length > 0) {
+      setPreviewPlatform(platforms[0])
+    }
+  }, [platforms, previewPlatform])
+
+  const isDirty =
+    JSON.stringify(platforms) !== JSON.stringify(post.platforms) ||
+    JSON.stringify(captions) !== JSON.stringify(post.captions) ||
+    status !== post.status ||
+    postType !== post.post_type
+  const livePost: Post = { ...post, platforms, captions, status, post_type: postType }
 
   useEffect(() => { onDirtyChange(isDirty) }, [isDirty, onDirtyChange])
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
   const handleSave = async () => {
     setSaving(true)
-    await onSave({ caption, status, post_type: postType })
+    await onSave({ platforms, captions, status, post_type: postType })
     setSaving(false)
   }
 
@@ -263,7 +289,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
     <div className="flex flex-col h-full">
       {/* Back + title */}
       <div className="flex items-center gap-3 mb-4">
-        <button onClick={handleBack} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
+        <button onClick={handleBack} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors">
           <ChevronLeftIcon className="w-4 h-4" />
           Back
         </button>
@@ -274,7 +300,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
           disabled={deleting}
           aria-label="Delete post"
           title="Delete post"
-          className="p-2 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-400/10 disabled:opacity-50 transition-colors"
+          className="p-2 rounded-lg text-gray-500 hover:text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
         >
           <TrashIcon />
         </button>
@@ -287,7 +313,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
             key={t}
             onClick={() => setTab(t)}
             className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all capitalize ${
-              tab === t ? 'bg-brand-teal text-brand-dark' : 'text-gray-400 hover:text-white'
+              tab === t ? 'bg-brand-teal text-brand-dark' : 'text-gray-500 hover:text-gray-900'
             }`}
           >
             {t === 'comments' ? `Comments (${comments.reduce((a, c) => a + 1 + (c.replies?.length ?? 0), 0)})` : t.charAt(0).toUpperCase() + t.slice(1)}
@@ -299,9 +325,33 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
         {/* ── EDIT TAB ── */}
         {tab === 'edit' && (
           <div className="flex flex-col gap-4">
+            {/* Platforms */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Platforms</label>
+              <div className="grid grid-cols-3 gap-2">
+                {ALL_PLATFORMS.map(p => (
+                  <button
+                    key={p}
+                    onClick={() => togglePlatform(p)}
+                    aria-pressed={platforms.includes(p)}
+                    className={`py-2 rounded-lg text-sm font-medium border transition-all ${
+                      platforms.includes(p)
+                        ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
+                        : 'bg-surface-inset border-border-muted text-gray-500 hover:border-border-strong'
+                    }`}
+                  >
+                    {PLATFORM_LABELS[p]}
+                  </button>
+                ))}
+              </div>
+              {platforms.length === 0 && (
+                <p className="text-xs text-red-500 mt-1.5">Select at least one platform.</p>
+              )}
+            </div>
+
             {/* Post type */}
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Post Type</label>
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Post Type</label>
               <div className="grid grid-cols-3 gap-2">
                 {POST_TYPES.map(t => (
                   <button
@@ -311,7 +361,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
                     className={`py-2 rounded-lg text-sm font-medium border transition-all ${
                       postType === t
                         ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
-                        : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
+                        : 'bg-surface-inset border-border-muted text-gray-500 hover:border-border-strong'
                     }`}
                   >
                     {POST_TYPE_LABELS[t]}
@@ -322,7 +372,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
 
             {/* Status */}
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Status</label>
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Status</label>
               <div className="grid grid-cols-2 gap-2">
                 {STATUSES.map(s => (
                   <button
@@ -332,7 +382,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
                     className={`py-2 rounded-lg text-sm font-medium border transition-all ${
                       status === s
                         ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
-                        : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
+                        : 'bg-surface-inset border-border-muted text-gray-500 hover:border-border-strong'
                     }`}
                   >
                     {STATUS_LABELS[s]}
@@ -341,37 +391,52 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
               </div>
             </div>
 
-            {/* Caption */}
+            {/* Caption (per platform) */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Caption</label>
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Caption</label>
                 <button
                   onClick={handleCopy}
                   disabled={!caption}
                   aria-label="Copy caption to clipboard"
                   className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border transition-all ${
                     copied
-                      ? 'bg-green-500/10 border-green-500/50 text-green-400'
-                      : 'border-border-muted text-gray-400 hover:border-brand-teal/50 hover:text-brand-teal disabled:opacity-30'
+                      ? 'bg-green-50 border-green-300 text-green-700'
+                      : 'border-border-muted text-gray-500 hover:border-brand-teal/50 hover:text-brand-teal disabled:opacity-30'
                   }`}
                 >
                   <CopyIcon />
                   {copied ? 'Copied!' : 'Copy'}
                 </button>
               </div>
+              {platforms.length > 1 && (
+                <div className="flex gap-1 bg-surface-inset rounded-lg p-1 mb-2">
+                  {platforms.map(p => (
+                    <button
+                      key={p}
+                      onClick={() => setActiveCaptionPlatform(p)}
+                      className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-all ${
+                        activeCaptionPlatform === p ? 'bg-brand-teal text-brand-dark' : 'text-gray-500 hover:text-gray-900'
+                      }`}
+                    >
+                      {PLATFORM_LABELS[p]}
+                    </button>
+                  ))}
+                </div>
+              )}
               <textarea
                 value={caption}
-                onChange={e => setCaption(e.target.value)}
+                onChange={e => setCaptions(prev => ({ ...prev, [activeCaptionPlatform]: e.target.value }))}
                 rows={5}
-                placeholder="Write your caption here…"
-                className="w-full bg-surface-inset border border-border-muted rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-brand-teal transition-colors resize-none"
+                placeholder={`Write your ${PLATFORM_LABELS[activeCaptionPlatform]} caption here…`}
+                className="w-full bg-surface-inset border border-border-muted rounded-xl px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-teal transition-colors resize-none"
               />
-              <p className="text-xs text-gray-600 mt-1 text-right">{caption.length} chars</p>
+              <p className="text-xs text-gray-500 mt-1 text-right">{caption.length} chars</p>
             </div>
 
             {/* Media */}
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
                 Visuals ({(post.media ?? []).length} file{(post.media ?? []).length !== 1 ? 's' : ''})
               </label>
               <MediaUploader
@@ -385,7 +450,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
             {/* Save */}
             <button
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || platforms.length === 0}
               className="w-full py-3 rounded-xl bg-brand-teal text-brand-dark font-bold text-sm hover:bg-brand-teal-hover disabled:opacity-50 transition-colors"
             >
               {saving ? 'Saving…' : 'Save Changes'}
@@ -396,10 +461,28 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
         {/* ── PREVIEW TAB ── */}
         {tab === 'preview' && (
           <div className="py-2">
+            {platforms.length > 1 && (
+              <div className="flex gap-1 bg-surface-inset rounded-lg p-1 mb-4 max-w-[380px] mx-auto">
+                {platforms.map(p => (
+                  <button
+                    key={p}
+                    onClick={() => setPreviewPlatform(p)}
+                    className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-all ${
+                      previewPlatform === p ? 'bg-brand-teal text-brand-dark' : 'text-gray-500 hover:text-gray-900'
+                    }`}
+                  >
+                    {PLATFORM_LABELS[p]}
+                  </button>
+                ))}
+              </div>
+            )}
             <p className="text-xs text-gray-500 text-center mb-4">
-              Showing how this post will look on {post.platform === 'instagram' ? 'Instagram' : 'LinkedIn'}
+              Showing how this post will look on {PLATFORM_LABELS[previewPlatform]}
             </p>
-            <PostPreview post={livePost} />
+            {platforms.length > 0
+              ? <PostPreview post={livePost} platform={previewPlatform} />
+              : <p className="text-center text-sm text-gray-500">Select a platform to preview.</p>
+            }
           </div>
         )}
 
@@ -471,9 +554,9 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
     try {
       const post = await createPost({
         date: format(date, DATE_KEY_FORMAT),
-        platform,
+        platforms: [platform],
         post_type: newPostType,
-        caption: '',
+        captions: {},
         status: 'draft',
       })
       if (post) {
@@ -529,13 +612,13 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
         {/* Modal header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div>
-            <h2 id="post-modal-title" className="text-lg font-bold text-white">{format(date, 'EEEE, MMMM d')}</h2>
+            <h2 id="post-modal-title" className="text-lg font-bold text-gray-900">{format(date, 'EEEE, MMMM d')}</h2>
             <p className="text-xs text-gray-500 capitalize mt-0.5">{platform} · {posts.length} post{posts.length !== 1 ? 's' : ''}</p>
           </div>
           <button
             onClick={requestClose}
             aria-label="Close"
-            className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-surface-hover transition-colors"
+            className="p-2 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-surface-hover transition-colors"
           >
             <XIcon />
           </button>
@@ -547,6 +630,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
             <div className="fade-in">
               <DayPostList
                 posts={posts}
+                platform={platform}
                 onSelect={post => setView({ type: 'edit', post })}
                 onNewPost={() => setView({ type: 'create' })}
               />
@@ -555,16 +639,16 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
 
           {view.type === 'create' && (
             <div className="fade-in flex flex-col gap-4">
-              <button onClick={() => setView({ type: 'list' })} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
+              <button onClick={() => setView({ type: 'list' })} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 transition-colors">
                 <ChevronLeftIcon className="w-4 h-4" />
                 Back
               </button>
               <div>
-                <h3 className="text-base font-semibold mb-1">New {platform === 'instagram' ? 'Instagram' : 'LinkedIn'} Post</h3>
+                <h3 className="text-base font-semibold mb-1">New {PLATFORM_LABELS[platform]} Post</h3>
                 <p className="text-sm text-gray-500">for {format(date, 'MMMM d, yyyy')}</p>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Post Type</label>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Post Type</label>
                 <div className="grid grid-cols-3 gap-2">
                   {POST_TYPES.map(t => (
                     <button
@@ -574,7 +658,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
                       className={`py-2.5 rounded-xl text-sm font-medium border transition-all ${
                         newPostType === t
                           ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
-                          : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
+                          : 'bg-surface-inset border-border-muted text-gray-500 hover:border-border-strong'
                       }`}
                     >
                       {POST_TYPE_LABELS[t]}
