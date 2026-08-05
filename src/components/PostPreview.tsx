@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { Post } from '../types'
+import type { Post, Platform } from '../types'
 import { ChevronLeftIcon, ChevronRightIcon, ImagePlaceholderIcon } from './icons'
 
 const AVATAR = (name: string) => `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=13BDCE&color=2C2C2C&size=40`
 
 // ── Instagram Preview ──────────────────────────────────────────────────────────
-function InstagramPreview({ post }: { post: Post }) {
+function InstagramPreview({ post, caption }: { post: Post; caption: string }) {
   const [slide, setSlide] = useState(0)
   const media = post.media ?? []
   const hasMedia = media.length > 0
@@ -30,9 +30,9 @@ function InstagramPreview({ post }: { post: Post }) {
         {hasMedia ? (
           <>
             {currentMedia.file_type.startsWith('video/') ? (
-              <video src={currentMedia.file_url} className="w-full h-full object-cover" controls />
+              <video src={currentMedia.file_url} className="w-full h-full object-contain" controls />
             ) : (
-              <img src={currentMedia.file_url} alt="" className="w-full h-full object-cover" />
+              <img src={currentMedia.file_url} alt="" className="w-full h-full object-contain" />
             )}
             {media.length > 1 && (
               <>
@@ -83,7 +83,7 @@ function InstagramPreview({ post }: { post: Post }) {
       <div className="px-4 pb-4">
         <p className="text-sm leading-relaxed">
           <span className="font-semibold mr-1">your_brand</span>
-          {post.caption || <span className="text-gray-400 italic">No caption yet…</span>}
+          {caption || <span className="text-gray-400 italic">No caption yet…</span>}
         </p>
       </div>
     </div>
@@ -91,14 +91,14 @@ function InstagramPreview({ post }: { post: Post }) {
 }
 
 // ── LinkedIn Preview ───────────────────────────────────────────────────────────
-function LinkedInPreview({ post }: { post: Post }) {
+function LinkedInPreview({ post, caption }: { post: Post; caption: string }) {
   const [slide, setSlide] = useState(0)
   const media = post.media ?? []
   const hasMedia = media.length > 0
   const currentMedia = media[slide]
   const [expanded, setExpanded] = useState(false)
   const captionTruncate = 150
-  const needsTruncate = post.caption.length > captionTruncate
+  const needsTruncate = caption.length > captionTruncate
 
   return (
     <div className="bg-white rounded-xl overflow-hidden w-full max-w-[420px] mx-auto shadow-2xl text-black">
@@ -116,10 +116,10 @@ function LinkedInPreview({ post }: { post: Post }) {
       {/* Caption */}
       <div className="px-4 pb-3">
         <p className="text-sm leading-relaxed text-gray-800">
-          {post.caption
+          {caption
             ? (needsTruncate && !expanded
-              ? <>{post.caption.slice(0, captionTruncate)}… <button className="text-gray-500 font-medium" onClick={() => setExpanded(true)}>see more</button></>
-              : post.caption)
+              ? <>{caption.slice(0, captionTruncate)}… <button className="text-gray-500 font-medium" onClick={() => setExpanded(true)}>see more</button></>
+              : caption)
             : <span className="text-gray-400 italic">No caption yet…</span>
           }
         </p>
@@ -129,9 +129,9 @@ function LinkedInPreview({ post }: { post: Post }) {
       {hasMedia && (
         <div className="relative bg-gray-100 aspect-video">
           {currentMedia.file_type.startsWith('video/') ? (
-            <video src={currentMedia.file_url} className="w-full h-full object-cover" controls />
+            <video src={currentMedia.file_url} className="w-full h-full object-contain" controls />
           ) : (
-            <img src={currentMedia.file_url} alt="" className="w-full h-full object-cover" />
+            <img src={currentMedia.file_url} alt="" className="w-full h-full object-contain" />
           )}
           {media.length > 1 && (
             <>
@@ -181,8 +181,104 @@ function LinkedInPreview({ post }: { post: Post }) {
   )
 }
 
-export default function PostPreview({ post }: { post: Post }) {
-  return post.platform === 'instagram'
-    ? <InstagramPreview post={post} />
-    : <LinkedInPreview post={post} />
+// ── Facebook Preview ───────────────────────────────────────────────────────────
+function FacebookPreview({ post, caption }: { post: Post; caption: string }) {
+  const [slide, setSlide] = useState(0)
+  const media = post.media ?? []
+  const hasMedia = media.length > 0
+  const currentMedia = media[slide]
+  const [expanded, setExpanded] = useState(false)
+  const captionTruncate = 150
+  const needsTruncate = caption.length > captionTruncate
+
+  return (
+    <div className="bg-white rounded-xl overflow-hidden w-full max-w-[420px] mx-auto shadow-2xl text-black">
+      {/* Header */}
+      <div className="flex items-start gap-3 px-4 pt-4 pb-3">
+        <img src={AVATAR('Your Brand')} alt="Your Brand avatar" className="w-11 h-11 rounded-full" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold leading-tight">Your Brand</p>
+          <p className="text-xs text-gray-500">Sponsored • 🌐</p>
+        </div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#999" strokeWidth="2" className="w-5 h-5">
+          <circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>
+        </svg>
+      </div>
+
+      {/* Caption */}
+      <div className="px-4 pb-3">
+        <p className="text-sm leading-relaxed text-gray-800">
+          {caption
+            ? (needsTruncate && !expanded
+              ? <>{caption.slice(0, captionTruncate)}… <button className="text-gray-500 font-medium" onClick={() => setExpanded(true)}>See more</button></>
+              : caption)
+            : <span className="text-gray-400 italic">No caption yet…</span>
+          }
+        </p>
+      </div>
+
+      {/* Media */}
+      {hasMedia && (
+        <div className="relative bg-gray-100 aspect-video">
+          {currentMedia.file_type.startsWith('video/') ? (
+            <video src={currentMedia.file_url} className="w-full h-full object-contain" controls />
+          ) : (
+            <img src={currentMedia.file_url} alt="" className="w-full h-full object-contain" />
+          )}
+          {media.length > 1 && (
+            <>
+              {slide > 0 && (
+                <button onClick={() => setSlide(s => s - 1)} aria-label="Previous slide" className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-8 h-8 flex items-center justify-center shadow text-[#333]">
+                  <ChevronLeftIcon className="w-4 h-4" />
+                </button>
+              )}
+              {slide < media.length - 1 && (
+                <button onClick={() => setSlide(s => s + 1)} aria-label="Next slide" className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full w-8 h-8 flex items-center justify-center shadow text-[#333]">
+                  <ChevronRightIcon className="w-4 h-4" />
+                </button>
+              )}
+              <div className="absolute bottom-3 right-3 bg-black/60 text-white text-xs px-2 py-0.5 rounded">
+                {slide + 1} / {media.length}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {!hasMedia && (
+        <div className="bg-gray-100 h-48 flex flex-col items-center justify-center gap-2 text-gray-400">
+          <ImagePlaceholderIcon className="w-10 h-10" />
+          <span className="text-sm">No media yet</span>
+        </div>
+      )}
+
+      {/* Reactions */}
+      <div className="flex items-center justify-between px-4 py-1.5 border-b border-gray-100">
+        <div className="flex items-center gap-1 text-xs text-gray-500">
+          <span className="inline-flex -space-x-1">
+            <span className="w-4 h-4 rounded-full bg-[#1877F2] flex items-center justify-center text-[10px]">👍</span>
+            <span className="w-4 h-4 rounded-full bg-red-500 flex items-center justify-center text-[10px]">❤️</span>
+          </span>
+          <span>89</span>
+        </div>
+        <span className="text-xs text-gray-500">12 comments • 3 shares</span>
+      </div>
+
+      {/* Actions */}
+      <div className="flex items-center justify-around px-2 py-1">
+        {[['👍', 'Like'], ['💬', 'Comment'], ['↗', 'Share']].map(([icon, label]) => (
+          <button key={label} className="flex items-center gap-1.5 px-4 py-2 rounded text-xs font-semibold text-gray-600 hover:bg-gray-100 transition-colors">
+            <span>{icon}</span>{label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default function PostPreview({ post, platform }: { post: Post; platform: Platform }) {
+  const caption = post.captions[platform] ?? ''
+  if (platform === 'instagram') return <InstagramPreview post={post} caption={caption} />
+  if (platform === 'facebook') return <FacebookPreview post={post} caption={caption} />
+  return <LinkedInPreview post={post} caption={caption} />
 }

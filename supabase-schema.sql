@@ -5,9 +5,9 @@
 create table if not exists posts (
   id uuid primary key default gen_random_uuid(),
   date date not null,
-  platform text not null check (platform in ('instagram', 'linkedin')),
+  platforms text[] not null default '{}' check (platforms <@ array['instagram', 'linkedin', 'facebook']::text[]),
   post_type text not null check (post_type in ('single', 'carousel', 'video')),
-  caption text not null default '',
+  captions jsonb not null default '{}'::jsonb,
   status text not null default 'draft' check (status in ('draft', 'in_review', 'approved', 'published')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -36,7 +36,7 @@ create table if not exists comments (
 
 -- Indexes
 create index if not exists posts_date_idx on posts(date);
-create index if not exists posts_platform_idx on posts(platform);
+create index if not exists posts_platforms_idx on posts using gin(platforms);
 create index if not exists post_media_post_id_idx on post_media(post_id);
 create index if not exists comments_post_id_idx on comments(post_id);
 create index if not exists comments_parent_id_idx on comments(parent_id);

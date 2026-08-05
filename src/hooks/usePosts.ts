@@ -16,7 +16,7 @@ export function usePosts(year: number, month: number, platform: Platform) {
     const { data, error } = await supabase
       .from('posts')
       .select('*, media:post_media(*)')
-      .eq('platform', platform)
+      .contains('platforms', [platform])
       .gte('date', startDate)
       .lte('date', endDate)
       .order('created_at', { ascending: true })
@@ -57,9 +57,9 @@ export function usePost(postId: string | null) {
 
 export async function createPost(data: {
   date: string
-  platform: Platform
+  platforms: Platform[]
   post_type: PostType
-  caption: string
+  captions: Partial<Record<Platform, string>>
   status: PostStatus
 }): Promise<Post | null> {
   const { data: post, error } = await supabase

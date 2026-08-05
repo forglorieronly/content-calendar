@@ -1,6 +1,14 @@
-export type Platform = 'instagram' | 'linkedin'
+export type Platform = 'instagram' | 'linkedin' | 'facebook'
 export type PostType = 'single' | 'carousel' | 'video'
 export type PostStatus = 'draft' | 'in_review' | 'approved' | 'published'
+
+export const PLATFORM_LABELS: Record<Platform, string> = {
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  facebook: 'Facebook',
+}
+
+export const ALL_PLATFORMS: Platform[] = ['instagram', 'linkedin', 'facebook']
 
 export interface PostMedia {
   id: string
@@ -25,14 +33,18 @@ export interface Comment {
 export interface Post {
   id: string
   date: string
-  platform: Platform
+  platforms: Platform[]
+  captions: Partial<Record<Platform, string>>
   post_type: PostType
-  caption: string
   status: PostStatus
   created_at: string
   updated_at: string
   media?: PostMedia[]
   comments?: Comment[]
+}
+
+export function getCaption(post: Post, platform: Platform): string {
+  return post.captions[platform] ?? ''
 }
 
 export const STATUS_LABELS: Record<PostStatus, string> = {

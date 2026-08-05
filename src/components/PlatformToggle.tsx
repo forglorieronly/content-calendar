@@ -1,4 +1,5 @@
 import type { Platform } from '../types'
+import { ALL_PLATFORMS, PLATFORM_LABELS } from '../types'
 
 const InstagramIcon = () => (
   <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
@@ -12,6 +13,18 @@ const LinkedInIcon = () => (
   </svg>
 )
 
+const FacebookIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
+    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+  </svg>
+)
+
+const PLATFORM_ICONS: Record<Platform, () => JSX.Element> = {
+  instagram: InstagramIcon,
+  linkedin: LinkedInIcon,
+  facebook: FacebookIcon,
+}
+
 interface Props {
   value: Platform
   onChange: (p: Platform) => void
@@ -20,28 +33,23 @@ interface Props {
 export default function PlatformToggle({ value, onChange }: Props) {
   return (
     <div className="flex items-center gap-1 bg-surface-inset rounded-xl p-1">
-      <button
-        onClick={() => onChange('instagram')}
-        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-          value === 'instagram'
-            ? 'bg-brand-teal text-brand-dark'
-            : 'text-gray-400 hover:text-white'
-        }`}
-      >
-        <InstagramIcon />
-        Instagram
-      </button>
-      <button
-        onClick={() => onChange('linkedin')}
-        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-          value === 'linkedin'
-            ? 'bg-brand-teal text-brand-dark'
-            : 'text-gray-400 hover:text-white'
-        }`}
-      >
-        <LinkedInIcon />
-        LinkedIn
-      </button>
+      {ALL_PLATFORMS.map(platform => {
+        const Icon = PLATFORM_ICONS[platform]
+        return (
+          <button
+            key={platform}
+            onClick={() => onChange(platform)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              value === platform
+                ? 'bg-brand-teal text-brand-dark'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            <Icon />
+            {PLATFORM_LABELS[platform]}
+          </button>
+        )
+      })}
     </div>
   )
 }
