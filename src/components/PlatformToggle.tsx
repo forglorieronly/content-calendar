@@ -19,12 +19,12 @@ interface Props {
 
 export default function PlatformToggle({ value, onChange }: Props) {
   return (
-    <div className="flex items-center gap-1 bg-[#1a1a1a] rounded-xl p-1">
+    <div className="flex items-center gap-1 bg-surface-inset rounded-xl p-1">
       <button
         onClick={() => onChange('instagram')}
         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
           value === 'instagram'
-            ? 'bg-[#13BDCE] text-[#2C2C2C]'
+            ? 'bg-brand-teal text-brand-dark'
             : 'text-gray-400 hover:text-white'
         }`}
       >
@@ -35,7 +35,7 @@ export default function PlatformToggle({ value, onChange }: Props) {
         onClick={() => onChange('linkedin')}
         className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
           value === 'linkedin'
-            ? 'bg-[#13BDCE] text-[#2C2C2C]'
+            ? 'bg-brand-teal text-brand-dark'
             : 'text-gray-400 hover:text-white'
         }`}
       >

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useRef, useCallback, useEffect, useState } from 'react'
 import { format } from 'date-fns'
 import type { Post, Platform, PostType, PostStatus, PostMedia } from '../types'
 import { POST_TYPE_LABELS, STATUS_LABELS } from '../types'
@@ -7,33 +7,14 @@ import { useComments } from '../hooks/useComments'
 import PostPreview from './PostPreview'
 import CommentThread from './CommentThread'
 import StatusBadge from './StatusBadge'
+import { XIcon, TrashIcon, DownloadIcon, CopyIcon, UploadIcon, ChevronLeftIcon, ChevronRightIcon, ImagePlaceholderIcon } from './icons'
+import { useToast } from '../lib/toast'
+import { useConfirm } from '../lib/confirm'
+import { useEscapeKey, useFocusTrap } from '../lib/useModalA11y'
+import { DATE_KEY_FORMAT } from '../lib/format'
 
-// ── Icons ──────────────────────────────────────────────────────────────────────
-const XIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-5 h-5">
-    <path d="M18 6 6 18M6 6l12 12"/>
-  </svg>
-)
-const TrashIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
-    <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/>
-  </svg>
-)
-const DownloadIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-  </svg>
-)
-const CopyIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
-    <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-  </svg>
-)
-const UploadIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-  </svg>
-)
+const POST_TYPES = Object.keys(POST_TYPE_LABELS) as PostType[]
+const STATUSES = Object.keys(STATUS_LABELS) as PostStatus[]
 
 // ── MediaUploader ──────────────────────────────────────────────────────────────
 interface MediaUploaderProps {
@@ -47,6 +28,8 @@ function MediaUploader({ postId, media, onUploaded, onDeleted }: MediaUploaderPr
   const fileRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
   const [dragOver, setDragOver] = useState(false)
+  const { showToast } = useToast()
+  const confirm = useConfirm()
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -56,21 +39,27 @@ function MediaUploader({ postId, media, onUploaded, onDeleted }: MediaUploaderPr
         await uploadMedia(postId, files[i], media.length + i)
       }
       onUploaded()
-    } catch (e) {
-      alert('Upload failed. Check your Supabase storage bucket is set up.')
+    } catch {
+      showToast('Upload failed. Check your Supabase storage bucket is set up.', { kind: 'error' })
     } finally {
       setUploading(false)
     }
   }
 
-  const handleDrop = useCallback((e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     setDragOver(false)
     handleFiles(e.dataTransfer.files)
-  }, [media.length, postId])
+  }
 
   const handleDelete = async (m: PostMedia) => {
-    if (!confirm(`Delete "${m.file_name}"?`)) return
+    const ok = await confirm({
+      title: 'Delete this file?',
+      description: `"${m.file_name}" will be permanently removed.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
     await deleteMedia(m.id, m.file_url)
     onDeleted()
   }
@@ -89,7 +78,7 @@ function MediaUploader({ postId, media, onUploaded, onDeleted }: MediaUploaderPr
       {media.length > 0 && (
         <div className="grid grid-cols-3 gap-2 mb-3">
           {media.sort((a, b) => a.sort_order - b.sort_order).map(m => (
-            <div key={m.id} className="relative group rounded-lg overflow-hidden bg-[#1a1a1a] aspect-square">
+            <div key={m.id} className="relative group rounded-lg overflow-hidden bg-surface-inset aspect-square">
               {m.file_type.startsWith('video/') ? (
                 <video src={m.file_url} className="w-full h-full object-cover" />
               ) : (
@@ -98,15 +87,17 @@ function MediaUploader({ postId, media, onUploaded, onDeleted }: MediaUploaderPr
               <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                 <button
                   onClick={() => handleDownload(m)}
-                  className="w-8 h-8 rounded-full bg-[#13BDCE] text-[#2C2C2C] flex items-center justify-center hover:bg-[#0fa8b8] transition-colors"
+                  aria-label={`Download ${m.file_name}`}
                   title="Download"
+                  className="w-8 h-8 rounded-full bg-brand-teal text-brand-dark flex items-center justify-center hover:bg-brand-teal-hover transition-colors"
                 >
                   <DownloadIcon />
                 </button>
                 <button
                   onClick={() => handleDelete(m)}
-                  className="w-8 h-8 rounded-full bg-red-500/80 text-white flex items-center justify-center hover:bg-red-500 transition-colors"
+                  aria-label={`Delete ${m.file_name}`}
                   title="Delete"
+                  className="w-8 h-8 rounded-full bg-red-500/80 text-white flex items-center justify-center hover:bg-red-500 transition-colors"
                 >
                   <TrashIcon />
                 </button>
@@ -127,11 +118,11 @@ function MediaUploader({ postId, media, onUploaded, onDeleted }: MediaUploaderPr
         onClick={() => fileRef.current?.click()}
         className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center gap-2 cursor-pointer transition-all ${
           dragOver
-            ? 'border-[#13BDCE] bg-[#13BDCE]/10'
-            : 'border-[#333] hover:border-[#13BDCE]/60 hover:bg-[#1a1a1a]'
+            ? 'border-brand-teal bg-brand-teal/10'
+            : 'border-border-muted hover:border-brand-teal/60 hover:bg-surface-inset'
         }`}
       >
-        <div className={`text-[#13BDCE] transition-transform ${dragOver ? 'scale-110' : ''}`}>
+        <div className={`text-brand-teal transition-transform ${dragOver ? 'scale-110' : ''}`}>
           {uploading ? (
             <svg className="w-6 h-6 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="12" cy="12" r="10" strokeOpacity=".25"/>
@@ -170,10 +161,10 @@ function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
         <button
           key={post.id}
           onClick={() => onSelect(post)}
-          className="w-full text-left flex items-center gap-3 p-3 rounded-xl bg-[#1e1e1e] hover:bg-[#252525] border border-[#333] hover:border-[#13BDCE]/50 transition-all group"
+          className="w-full text-left flex items-center gap-3 p-3 rounded-xl bg-surface-card hover:bg-surface-card-hover border border-border-muted hover:border-brand-teal/50 transition-all group"
         >
           {/* Thumbnail */}
-          <div className="w-14 h-14 rounded-lg bg-[#2a2a2a] overflow-hidden shrink-0 flex items-center justify-center">
+          <div className="w-14 h-14 rounded-lg bg-surface-thumb overflow-hidden shrink-0 flex items-center justify-center">
             {post.media && post.media[0] ? (
               post.media[0].file_type.startsWith('video/') ? (
                 <video src={post.media[0].file_url} className="w-full h-full object-cover" />
@@ -181,11 +172,7 @@ function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
                 <img src={post.media[0].file_url} alt="" className="w-full h-full object-cover" />
               )
             ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="#444" strokeWidth="1.5" className="w-6 h-6">
-                <rect x="3" y="3" width="18" height="18" rx="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <path d="M21 15l-5-5L5 21"/>
-              </svg>
+              <ImagePlaceholderIcon className="w-6 h-6 text-gray-600" />
             )}
           </div>
           <div className="flex-1 min-w-0">
@@ -195,14 +182,12 @@ function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
             </div>
             <p className="text-sm text-gray-300 truncate">{post.caption || 'No caption'}</p>
           </div>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#555" strokeWidth="2" className="w-4 h-4 shrink-0 group-hover:stroke-[#13BDCE] transition-colors">
-            <path d="M9 18l6-6-6-6"/>
-          </svg>
+          <ChevronRightIcon className="w-4 h-4 shrink-0 text-gray-600 group-hover:text-brand-teal transition-colors" />
         </button>
       ))}
       <button
         onClick={onNewPost}
-        className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-[#333] hover:border-[#13BDCE]/60 text-gray-500 hover:text-[#13BDCE] transition-all text-sm font-medium"
+        className="w-full flex items-center justify-center gap-2 p-3 rounded-xl border-2 border-dashed border-border-muted hover:border-brand-teal/60 text-gray-500 hover:text-brand-teal transition-all text-sm font-medium"
       >
         + Add Post
       </button>
@@ -217,18 +202,25 @@ interface PostEditorProps {
   onDelete: () => Promise<void>
   onMediaChange: () => void
   onBack: () => void
+  onDirtyChange: (dirty: boolean) => void
 }
 
-function PostEditor({ post, onSave, onDelete, onMediaChange, onBack }: PostEditorProps) {
+function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChange }: PostEditorProps) {
   const [caption, setCaption] = useState(post.caption)
   const [status, setStatus] = useState<PostStatus>(post.status)
   const [postType, setPostType] = useState<PostType>(post.post_type)
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [copied, setCopied] = useState(false)
   const [tab, setTab] = useState<'edit' | 'preview' | 'comments'>('edit')
   const { comments, loading: commentsLoading, addComment, deleteComment } = useComments(post.id)
+  const confirm = useConfirm()
 
+  const isDirty = caption !== post.caption || status !== post.status || postType !== post.post_type
   const livePost: Post = { ...post, caption, status, post_type: postType }
+
+  useEffect(() => { onDirtyChange(isDirty) }, [isDirty, onDirtyChange])
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
   const handleSave = async () => {
     setSaving(true)
@@ -242,34 +234,60 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack }: PostEdito
     setTimeout(() => setCopied(false), 2000)
   }
 
+  const handleBack = async () => {
+    if (isDirty) {
+      const ok = await confirm({
+        title: 'Discard unsaved changes?',
+        description: 'You have edits that haven’t been saved yet.',
+        confirmLabel: 'Discard',
+        danger: true,
+      })
+      if (!ok) return
+    }
+    onBack()
+  }
+
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: 'Delete this post?',
+      description: 'This will permanently remove the post, its media, and its comments.',
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!ok) return
+    setDeleting(true)
+    await onDelete()
+  }
+
   return (
     <div className="flex flex-col h-full">
       {/* Back + title */}
       <div className="flex items-center gap-3 mb-4">
-        <button onClick={onBack} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4">
-            <path d="M15 18l-6-6 6-6"/>
-          </svg>
+        <button onClick={handleBack} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
+          <ChevronLeftIcon className="w-4 h-4" />
           Back
         </button>
         <div className="flex-1" />
         <StatusBadge status={status} />
         <button
-          onClick={() => { if (confirm('Delete this post?')) onDelete() }}
-          className="p-2 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+          onClick={handleDelete}
+          disabled={deleting}
+          aria-label="Delete post"
+          title="Delete post"
+          className="p-2 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-400/10 disabled:opacity-50 transition-colors"
         >
           <TrashIcon />
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-[#1a1a1a] rounded-xl p-1 mb-4">
+      <div className="flex gap-1 bg-surface-inset rounded-xl p-1 mb-4">
         {(['edit', 'preview', 'comments'] as const).map(t => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all capitalize ${
-              tab === t ? 'bg-[#13BDCE] text-[#2C2C2C]' : 'text-gray-400 hover:text-white'
+              tab === t ? 'bg-brand-teal text-brand-dark' : 'text-gray-400 hover:text-white'
             }`}
           >
             {t === 'comments' ? `Comments (${comments.reduce((a, c) => a + 1 + (c.replies?.length ?? 0), 0)})` : t.charAt(0).toUpperCase() + t.slice(1)}
@@ -285,14 +303,15 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack }: PostEdito
             <div>
               <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Post Type</label>
               <div className="grid grid-cols-3 gap-2">
-                {(['single', 'carousel', 'video'] as PostType[]).map(t => (
+                {POST_TYPES.map(t => (
                   <button
                     key={t}
                     onClick={() => setPostType(t)}
+                    aria-pressed={postType === t}
                     className={`py-2 rounded-lg text-sm font-medium border transition-all ${
                       postType === t
-                        ? 'bg-[#13BDCE]/10 border-[#13BDCE] text-[#13BDCE]'
-                        : 'bg-[#1a1a1a] border-[#333] text-gray-400 hover:border-[#555]'
+                        ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
+                        : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
                     }`}
                   >
                     {POST_TYPE_LABELS[t]}
@@ -305,14 +324,15 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack }: PostEdito
             <div>
               <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Status</label>
               <div className="grid grid-cols-2 gap-2">
-                {(['draft', 'in_review', 'approved', 'published'] as PostStatus[]).map(s => (
+                {STATUSES.map(s => (
                   <button
                     key={s}
                     onClick={() => setStatus(s)}
+                    aria-pressed={status === s}
                     className={`py-2 rounded-lg text-sm font-medium border transition-all ${
                       status === s
-                        ? 'bg-[#13BDCE]/10 border-[#13BDCE] text-[#13BDCE]'
-                        : 'bg-[#1a1a1a] border-[#333] text-gray-400 hover:border-[#555]'
+                        ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
+                        : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
                     }`}
                   >
                     {STATUS_LABELS[s]}
@@ -328,10 +348,11 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack }: PostEdito
                 <button
                   onClick={handleCopy}
                   disabled={!caption}
+                  aria-label="Copy caption to clipboard"
                   className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border transition-all ${
                     copied
                       ? 'bg-green-500/10 border-green-500/50 text-green-400'
-                      : 'border-[#333] text-gray-400 hover:border-[#13BDCE]/50 hover:text-[#13BDCE] disabled:opacity-30'
+                      : 'border-border-muted text-gray-400 hover:border-brand-teal/50 hover:text-brand-teal disabled:opacity-30'
                   }`}
                 >
                   <CopyIcon />
@@ -343,7 +364,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack }: PostEdito
                 onChange={e => setCaption(e.target.value)}
                 rows={5}
                 placeholder="Write your caption here…"
-                className="w-full bg-[#1a1a1a] border border-[#333] rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#13BDCE] transition-colors resize-none"
+                className="w-full bg-surface-inset border border-border-muted rounded-xl px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-brand-teal transition-colors resize-none"
               />
               <p className="text-xs text-gray-600 mt-1 text-right">{caption.length} chars</p>
             </div>
@@ -365,7 +386,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack }: PostEdito
             <button
               onClick={handleSave}
               disabled={saving}
-              className="w-full py-3 rounded-xl bg-[#13BDCE] text-[#2C2C2C] font-bold text-sm hover:bg-[#0fa8b8] disabled:opacity-50 transition-colors"
+              className="w-full py-3 rounded-xl bg-brand-teal text-brand-dark font-bold text-sm hover:bg-brand-teal-hover disabled:opacity-50 transition-colors"
             >
               {saving ? 'Saving…' : 'Save Changes'}
             </button>
@@ -402,55 +423,92 @@ interface PostModalProps {
   platform: Platform
   initialPosts: Post[]
   onClose: () => void
-  onRefresh: () => void
+  onRefresh: () => Promise<void>
 }
 
 type View = { type: 'list' } | { type: 'create' } | { type: 'edit'; post: Post }
 
 export default function PostModal({ date, platform, initialPosts, onClose, onRefresh }: PostModalProps) {
   const [view, setView] = useState<View>({ type: 'list' })
-  const [posts, setPosts] = useState<Post[]>(initialPosts)
   const [creating, setCreating] = useState(false)
   const [newPostType, setNewPostType] = useState<PostType>('single')
+  const [isEditDirty, setIsEditDirty] = useState(false)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const { showToast } = useToast()
+  const confirm = useConfirm()
 
-  // Sync posts with fresh data from parent
-  useEffect(() => { setPosts(initialPosts) }, [initialPosts])
+  const posts = initialPosts
+
+  // Keep the open editor's media in sync as the parent refetches, without
+  // clobbering in-progress caption/status/type edits (those live in PostEditor's own state).
+  useEffect(() => {
+    if (view.type !== 'edit') return
+    const fresh = initialPosts.find(p => p.id === view.post.id)
+    if (fresh && fresh.media !== view.post.media) {
+      setView(v => v.type === 'edit' ? { type: 'edit', post: { ...v.post, media: fresh.media } } : v)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPosts])
+
+  const requestClose = useCallback(async () => {
+    if (isEditDirty) {
+      const ok = await confirm({
+        title: 'Discard unsaved changes?',
+        description: 'You have edits that haven’t been saved yet.',
+        confirmLabel: 'Discard',
+        danger: true,
+      })
+      if (!ok) return
+    }
+    onClose()
+  }, [isEditDirty, confirm, onClose])
+
+  useEscapeKey(requestClose)
+  useFocusTrap(dialogRef)
 
   const handleCreate = async () => {
     setCreating(true)
     try {
       const post = await createPost({
-        date: format(date, 'yyyy-MM-dd'),
+        date: format(date, DATE_KEY_FORMAT),
         platform,
         post_type: newPostType,
         caption: '',
         status: 'draft',
       })
       if (post) {
-        onRefresh()
+        await onRefresh()
         setView({ type: 'edit', post: { ...post, media: [] } })
       }
+    } catch {
+      showToast('Could not create the post. Please try again.', { kind: 'error' })
     } finally {
       setCreating(false)
     }
   }
 
   const handleSave = async (post: Post, data: Partial<Post>) => {
-    await updatePost(post.id, data)
-    const updated = { ...post, ...data }
-    setPosts(prev => prev.map(p => p.id === post.id ? updated : p))
-    setView({ type: 'edit', post: updated })
-    onRefresh()
+    try {
+      await updatePost(post.id, data)
+      await onRefresh()
+      setView({ type: 'edit', post: { ...post, ...data } })
+      showToast('Post saved.', { kind: 'success' })
+    } catch {
+      showToast('Could not save changes. Please try again.', { kind: 'error' })
+    }
   }
 
   const handleDelete = async (post: Post) => {
-    await deletePost(post.id)
-    setPosts(prev => prev.filter(p => p.id !== post.id))
-    setView({ type: 'list' })
-    onRefresh()
+    try {
+      await deletePost(post.id)
+      await onRefresh()
+      setView({ type: 'list' })
+    } catch {
+      showToast('Could not delete the post. Please try again.', { kind: 'error' })
+    }
   }
 
-  const handleMediaChange = (_post: Post) => {
+  const handleMediaChange = () => {
     onRefresh()
   }
 
@@ -458,19 +516,27 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop"
       style={{ backgroundColor: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
+      onClick={e => { if (e.target === e.currentTarget) requestClose() }}
     >
       <div
-        className="bg-[#2C2C2C] rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl border border-[#383838] modal-content"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="post-modal-title"
+        className="bg-surface rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl border border-border modal-content"
         onClick={e => e.stopPropagation()}
       >
         {/* Modal header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#383838] shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <div>
-            <h2 className="text-lg font-bold text-white">{format(date, 'EEEE, MMMM d')}</h2>
+            <h2 id="post-modal-title" className="text-lg font-bold text-white">{format(date, 'EEEE, MMMM d')}</h2>
             <p className="text-xs text-gray-500 capitalize mt-0.5">{platform} · {posts.length} post{posts.length !== 1 ? 's' : ''}</p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-[#333] transition-colors">
+          <button
+            onClick={requestClose}
+            aria-label="Close"
+            className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-surface-hover transition-colors"
+          >
             <XIcon />
           </button>
         </div>
@@ -490,9 +556,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
           {view.type === 'create' && (
             <div className="fade-in flex flex-col gap-4">
               <button onClick={() => setView({ type: 'list' })} className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white transition-colors">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4">
-                  <path d="M15 18l-6-6 6-6"/>
-                </svg>
+                <ChevronLeftIcon className="w-4 h-4" />
                 Back
               </button>
               <div>
@@ -502,14 +566,15 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
               <div>
                 <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Post Type</label>
                 <div className="grid grid-cols-3 gap-2">
-                  {(['single', 'carousel', 'video'] as PostType[]).map(t => (
+                  {POST_TYPES.map(t => (
                     <button
                       key={t}
                       onClick={() => setNewPostType(t)}
+                      aria-pressed={newPostType === t}
                       className={`py-2.5 rounded-xl text-sm font-medium border transition-all ${
                         newPostType === t
-                          ? 'bg-[#13BDCE]/10 border-[#13BDCE] text-[#13BDCE]'
-                          : 'bg-[#1a1a1a] border-[#333] text-gray-400 hover:border-[#555]'
+                          ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
+                          : 'bg-surface-inset border-border-muted text-gray-400 hover:border-border-strong'
                       }`}
                     >
                       {POST_TYPE_LABELS[t]}
@@ -520,7 +585,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
               <button
                 onClick={handleCreate}
                 disabled={creating}
-                className="w-full py-3 rounded-xl bg-[#13BDCE] text-[#2C2C2C] font-bold text-sm hover:bg-[#0fa8b8] disabled:opacity-50 transition-colors"
+                className="w-full py-3 rounded-xl bg-brand-teal text-brand-dark font-bold text-sm hover:bg-brand-teal-hover disabled:opacity-50 transition-colors"
               >
                 {creating ? 'Creating…' : 'Create Post'}
               </button>
@@ -533,8 +598,9 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
                 post={view.post}
                 onSave={data => handleSave(view.post, data)}
                 onDelete={() => handleDelete(view.post)}
-                onMediaChange={() => handleMediaChange(view.post)}
+                onMediaChange={handleMediaChange}
                 onBack={() => setView({ type: 'list' })}
+                onDirtyChange={setIsEditDirty}
               />
             </div>
           )}

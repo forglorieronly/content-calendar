@@ -5,6 +5,7 @@ import {
 } from 'date-fns'
 import CalendarDay from './CalendarDay'
 import type { Post, Platform } from '../types'
+import { DATE_KEY_FORMAT } from '../lib/format'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -36,33 +37,35 @@ export default function Calendar({ year, month, posts, platform, onDayClick }: P
   }, [posts])
 
   return (
-    <div className="flex flex-col gap-2 fade-in">
-      {/* Weekday headers */}
-      <div className="grid grid-cols-7 gap-2">
-        {WEEKDAYS.map(day => (
-          <div key={day} className="text-center text-xs font-semibold text-gray-500 py-2 uppercase tracking-wider">
-            {day}
-          </div>
-        ))}
-      </div>
+    <div className="fade-in overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
+      <div className="flex flex-col gap-2 min-w-[640px]">
+        {/* Weekday headers */}
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          {WEEKDAYS.map(day => (
+            <div key={day} className="text-center text-xs font-semibold text-gray-500 py-2 uppercase tracking-wider">
+              {day}
+            </div>
+          ))}
+        </div>
 
-      {/* Day grid */}
-      <div className="grid grid-cols-7 gap-2">
-        {days.map(date => {
-          const key = format(date, 'yyyy-MM-dd')
-          const dayPosts = postsByDate.get(key) ?? []
-          return (
-            <CalendarDay
-              key={key}
-              date={date}
-              posts={dayPosts}
-              platform={platform}
-              isCurrentMonth={isSameMonth(date, currentMonthDate)}
-              isToday={isToday(date)}
-              onClick={() => onDayClick(date, dayPosts)}
-            />
-          )
-        })}
+        {/* Day grid */}
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          {days.map(date => {
+            const key = format(date, DATE_KEY_FORMAT)
+            const dayPosts = postsByDate.get(key) ?? []
+            return (
+              <CalendarDay
+                key={key}
+                date={date}
+                posts={dayPosts}
+                platform={platform}
+                isCurrentMonth={isSameMonth(date, currentMonthDate)}
+                isToday={isToday(date)}
+                onClick={() => onDayClick(date, dayPosts)}
+              />
+            )
+          })}
+        </div>
       </div>
     </div>
   )

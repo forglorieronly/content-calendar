@@ -46,7 +46,8 @@ export function useComments(postId: string | null) {
   }
 
   const deleteComment = async (id: string) => {
-    await supabase.from('comments').delete().eq('id', id)
+    const { error } = await supabase.from('comments').delete().eq('id', id)
+    if (error) throw error
     await fetchComments()
   }
 
