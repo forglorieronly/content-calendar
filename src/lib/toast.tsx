@@ -53,10 +53,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role={t.kind === 'error' ? 'alert' : 'status'}
             className={`toast-in pointer-events-auto flex items-start gap-2.5 rounded-xl border px-4 py-3 shadow-2xl text-sm ${
               t.kind === 'error'
-                ? 'bg-red-950/90 border-red-500/40 text-red-200'
+                ? 'bg-red-50 border-red-300 text-red-700'
                 : t.kind === 'success'
-                ? 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200'
-                : 'bg-surface-header border-border text-gray-200'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                : 'bg-surface-header border-border text-gray-700'
             }`}
           >
             <span className="shrink-0 mt-0.5">

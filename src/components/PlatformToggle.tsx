@@ -42,7 +42,7 @@ export default function PlatformToggle({ value, onChange }: Props) {
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
               value === platform
                 ? 'bg-brand-teal text-brand-dark'
-                : 'text-gray-400 hover:text-white'
+                : 'text-gray-500 hover:text-gray-900'
             }`}
           >
             <Icon />

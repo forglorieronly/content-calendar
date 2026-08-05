@@ -62,7 +62,7 @@ export default function CalendarDay({ date, posts, platform, isCurrentMonth, isT
       <div className="flex items-start justify-between mb-1">
         <span className={`
           text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full transition-colors
-          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-300 group-hover:text-white'}
+          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-700 group-hover:text-gray-900'}
         `}>
           {dayNum}
         </span>
@@ -82,7 +82,7 @@ export default function CalendarDay({ date, posts, platform, isCurrentMonth, isT
             style={{ backgroundColor: STATUS_COLORS[post.status] + '18', borderLeft: `2px solid ${STATUS_COLORS[post.status]}` }}
           >
             <PostTypeIcon type={post.post_type} />
-            <span className="truncate text-gray-300" style={{ maxWidth: '80px' }}>
+            <span className="truncate text-gray-700" style={{ maxWidth: '80px' }}>
               {getCaption(post, platform) || '—'}
             </span>
           </div>
