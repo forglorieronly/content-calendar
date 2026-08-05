@@ -1,73 +1,48 @@
-# React + TypeScript + Vite
+# Content Calendar
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A shared calendar for planning Instagram and LinkedIn posts — schedule by day, draft captions, upload media, preview how a post will look on each platform, and leave threaded comments during review. Status moves through `draft → in_review → approved → published`.
 
-Currently, two official plugins are available:
+Built with React 19 + TypeScript + Vite + Tailwind, backed by Supabase (Postgres + Storage).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Setup
 
-## React Compiler
+1. **Install dependencies**
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+   ```bash
+   npm install
+   ```
 
-## Expanding the ESLint configuration
+2. **Create a Supabase project** at [supabase.com](https://supabase.com) (free tier is fine).
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+3. **Run the schema**: open your project's SQL Editor and run the contents of [`supabase-schema.sql`](./supabase-schema.sql). This creates the `posts`, `post_media`, and `comments` tables, the `post-media` storage bucket, and the access policies the app needs.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+4. **Configure environment variables**: copy `.env.example` to `.env` and fill in your project's URL and anon key (Supabase dashboard → Settings → API):
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+   ```bash
+   cp .env.example .env
+   ```
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+   ```
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-anon-key
+   ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+   **Deploying (e.g. Vercel)**: these same two variables need to be set in your host's project settings (not just locally) — Vite bakes them in at build time. Without them, the app shows a "Supabase isn't configured" screen instead of a blank page.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+5. **Run it**
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+   ```bash
+   npm run dev
+   ```
+
+## Notes
+
+- There's no login — the app is meant for a small, trusted team sharing a link. Row Level Security is enabled but with an open policy (see `supabase-schema.sql`), since there's no user identity to check against yet.
+- Comment authorship is just a name typed into the browser (stored in `localStorage`), not a real account.
+
+## Scripts
+
+- `npm run dev` — start the dev server
+- `npm run build` — type-check and build for production
+- `npm run lint` — run ESLint
+- `npm run preview` — preview the production build locally
