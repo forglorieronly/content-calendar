@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react'
+
 interface IconProps {
   className?: string
 }
@@ -85,7 +87,7 @@ export const LinkedInGlyphIcon = ({ className = 'w-4 h-4' }: IconProps) => (
   </svg>
 )
 
-export const PLATFORM_ICONS: Record<import('../types').Platform, (props: IconProps) => JSX.Element> = {
+export const PLATFORM_ICONS: Record<import('../types').Platform, (props: IconProps) => ReactElement> = {
   facebook: FacebookGlyphIcon,
   instagram: InstagramGlyphIcon,
   linkedin: LinkedInGlyphIcon,
