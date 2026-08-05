@@ -19,7 +19,7 @@ const FacebookIcon = () => (
   </svg>
 )
 
-const PLATFORM_ICONS: Record<Platform, () => JSX.Element> = {
+const PLATFORM_ICONS: Record<Platform, typeof InstagramIcon> = {
   instagram: InstagramIcon,
   linkedin: LinkedInIcon,
   facebook: FacebookIcon,
