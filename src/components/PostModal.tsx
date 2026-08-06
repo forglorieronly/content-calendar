@@ -295,7 +295,7 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         {/* ── EDIT TAB ── */}
         {tab === 'edit' && (
           <div className="flex flex-col gap-4">
@@ -542,7 +542,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
         </div>
 
         {/* Modal body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 py-4">
           {view.type === 'list' && (
             <div className="fade-in">
               <DayPostList
