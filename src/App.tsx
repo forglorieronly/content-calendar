@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { format, addMonths, subMonths, isSameMonth, startOfMonth } from 'date-fns'
+import { Analytics } from '@vercel/analytics/react'
 import Calendar from './components/Calendar'
 import PlatformToggle from './components/PlatformToggle'
 import PostModal from './components/PostModal'
@@ -218,6 +219,7 @@ export default function App() {
           onRefresh={handleRefresh}
         />
       )}
+      <Analytics />
     </div>
   )
 }
