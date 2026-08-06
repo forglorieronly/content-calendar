@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { format, addMonths, subMonths } from 'date-fns'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { format, addMonths, subMonths, isSameMonth, startOfMonth } from 'date-fns'
 import Calendar from './components/Calendar'
 import PlatformToggle from './components/PlatformToggle'
 import PostModal from './components/PostModal'
@@ -27,7 +27,7 @@ export default function App() {
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth() + 1
 
-  const { posts, loading, error, refetch } = usePosts(year, month, platform)
+  const { posts, loading, error, refetch, movePost } = usePosts(year, month, platform)
 
   useEffect(() => {
     if (error) {
@@ -52,6 +52,44 @@ export default function App() {
   const handleRefresh = useCallback(async () => {
     await refetch()
   }, [refetch])
+
+  // A toast's Undo action outlives the render that created it, so it must not
+  // close over a stale month window — read both through a ref instead.
+  const latest = useRef({ movePost, currentDate })
+  latest.current = { movePost, currentDate }
+
+  const applyMove = useCallback(async (postId: string, to: string) => {
+    await latest.current.movePost(postId, to)
+    // Follow the post across months so it never silently leaves the view.
+    const target = new Date(`${to}T00:00:00`)
+    if (!isSameMonth(target, latest.current.currentDate)) {
+      setCurrentDate(startOfMonth(target))
+    }
+  }, [])
+
+  // Reschedule by drag.
+  const handlePostMove = useCallback(async (postId: string, targetDate: Date) => {
+    const post = posts.find(p => p.id === postId)
+    if (!post) return
+
+    const to = format(targetDate, DATE_KEY_FORMAT)
+    const from = post.date
+    if (to === from) return
+
+    try {
+      await applyMove(postId, to)
+      showToast(`Moved to ${format(targetDate, 'EEE, MMM d')}`, {
+        actionLabel: 'Undo',
+        onAction: () => {
+          applyMove(postId, from).catch(() => {
+            showToast('Could not undo the move. Please try again.', { kind: 'error' })
+          })
+        },
+      })
+    } catch {
+      showToast('Could not move the post. Please try again.', { kind: 'error' })
+    }
+  }, [posts, applyMove, showToast])
 
   const modalPosts = modal
     ? posts.filter(p => p.date === format(modal.date, DATE_KEY_FORMAT))
@@ -165,6 +203,7 @@ export default function App() {
             posts={posts}
             platform={platform}
             onDayClick={handleDayClick}
+            onPostMove={handlePostMove}
           />
         )}
       </main>

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { format, isWeekend } from 'date-fns'
 import type { Post, Platform } from '../types'
 import { STATUS_COLORS, captionFor } from '../types'
@@ -30,12 +31,14 @@ interface Props {
   isCurrentMonth: boolean
   isToday: boolean
   onClick: () => void
+  onPostMove: (postId: string, targetDate: Date) => void
 }
 
-export default function CalendarDay({ date, posts, platform, isCurrentMonth, isToday, onClick }: Props) {
+export default function CalendarDay({ date, posts, platform, isCurrentMonth, isToday, onClick, onPostMove }: Props) {
   const dayNum = format(date, 'd')
   // Saturday/Sunday regardless of which day the grid starts on.
   const weekend = isWeekend(date)
+  const [dragOver, setDragOver] = useState(false)
   const visible = posts.slice(0, 3)
   const overflow = posts.length - 3
   const label = `${format(date, 'EEEE, MMMM d')}, ${posts.length} post${posts.length !== 1 ? 's' : ''}`
@@ -43,6 +46,23 @@ export default function CalendarDay({ date, posts, platform, isCurrentMonth, isT
   return (
     <div
       onClick={onClick}
+      onDragOver={e => {
+        // Without preventDefault the browser never fires a drop.
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'move'
+        setDragOver(true)
+      }}
+      onDragLeave={e => {
+        // Dragging across a child chip fires dragleave on the cell too; ignore
+        // those so the highlight doesn't flicker.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false)
+      }}
+      onDrop={e => {
+        e.preventDefault()
+        setDragOver(false)
+        const postId = e.dataTransfer.getData('text/plain')
+        if (postId) onPostMove(postId, date)
+      }}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -58,6 +78,7 @@ export default function CalendarDay({ date, posts, platform, isCurrentMonth, isT
           ? `border-border-muted hover:border-brand-teal ${weekend ? 'bg-surface-inset' : 'bg-surface-card hover:bg-surface-header'}`
           : 'bg-surface-dim border-border-subtle opacity-40 hover:opacity-60'}
         ${isToday ? 'border-brand-teal ring-1 ring-brand-teal/30' : ''}
+        ${dragOver ? 'border-brand-teal ring-2 ring-brand-teal/50' : ''}
       `}
     >
       {/* Day number */}
@@ -80,7 +101,14 @@ export default function CalendarDay({ date, posts, platform, isCurrentMonth, isT
         {visible.map(post => (
           <div
             key={post.id}
-            className="flex items-center gap-1.5 px-1.5 py-1 rounded text-xs truncate"
+            draggable
+            onDragStart={e => {
+              e.stopPropagation()
+              e.dataTransfer.setData('text/plain', post.id)
+              e.dataTransfer.effectAllowed = 'move'
+            }}
+            title="Drag to another day to reschedule"
+            className="flex items-center gap-1.5 px-1.5 py-1 rounded text-xs truncate cursor-grab active:cursor-grabbing"
             style={{ backgroundColor: STATUS_COLORS[post.status] + '18', borderLeft: `2px solid ${STATUS_COLORS[post.status]}` }}
           >
             <PostTypeIcon type={post.post_type} />
