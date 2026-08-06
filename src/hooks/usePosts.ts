@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { format } from 'date-fns'
 import { supabase, STORAGE_BUCKET } from '../lib/supabase'
+import { DATE_KEY_FORMAT } from '../lib/format'
 import type { Post, Platform, PostType, PostStatus, PostMedia, Captions } from '../types'
 
 export function usePosts(year: number, month: number, platform: Platform) {
@@ -7,11 +9,17 @@ export function usePosts(year: number, month: number, platform: Platform) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // The loaded window, shared by the fetch and the optimistic move below.
+  // Formatted locally on purpose: toISOString() shifts to UTC, which in any
+  // timezone ahead of it rolled the month's last day back a day and hid its posts.
+  const [startDate, endDate] = useMemo(() => [
+    format(new Date(year, month - 1, 1), DATE_KEY_FORMAT),
+    format(new Date(year, month, 0), DATE_KEY_FORMAT),
+  ], [year, month])
+
   const fetchPosts = useCallback(async () => {
     setLoading(true)
     setError(null)
-    const startDate = `${year}-${String(month).padStart(2, '0')}-01`
-    const endDate = new Date(year, month, 0).toISOString().split('T')[0]
 
     const { data, error } = await supabase
       .from('posts')
@@ -28,11 +36,31 @@ export function usePosts(year: number, month: number, platform: Platform) {
       setPosts(data as Post[])
     }
     setLoading(false)
-  }, [year, month, platform])
+  }, [startDate, endDate, platform])
 
   useEffect(() => { fetchPosts() }, [fetchPosts])
 
-  return { posts, loading, error, refetch: fetchPosts }
+  /**
+   * Reschedules a post, updating the grid before the round trip so a drag feels
+   * immediate. A post moved outside the loaded month drops out of the list; the
+   * caller is expected to navigate there. Rolls back and rethrows on failure.
+   */
+  const movePost = useCallback(async (postId: string, newDate: string) => {
+    const previous = posts
+    setPosts(
+      previous
+        .map(p => (p.id === postId ? { ...p, date: newDate } : p))
+        .filter(p => p.date >= startDate && p.date <= endDate)
+    )
+    try {
+      await updatePost(postId, { date: newDate })
+    } catch (e) {
+      setPosts(previous)
+      throw e
+    }
+  }, [posts, startDate, endDate])
+
+  return { posts, loading, error, refetch: fetchPosts, movePost }
 }
 
 export function usePost(postId: string | null) {

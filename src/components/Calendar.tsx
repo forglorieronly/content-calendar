@@ -26,9 +26,10 @@ interface Props {
   posts: Post[]
   platform: Platform
   onDayClick: (date: Date, posts: Post[]) => void
+  onPostMove: (postId: string, targetDate: Date) => void
 }
 
-export default function Calendar({ year, month, posts, platform, onDayClick }: Props) {
+export default function Calendar({ year, month, posts, platform, onDayClick, onPostMove }: Props) {
   const currentMonthDate = new Date(year, month - 1, 1)
 
   const days = useMemo(() => {
@@ -78,6 +79,7 @@ export default function Calendar({ year, month, posts, platform, onDayClick }: P
                 isCurrentMonth={isSameMonth(date, currentMonthDate)}
                 isToday={isToday(date)}
                 onClick={() => onDayClick(date, dayPosts)}
+                onPostMove={onPostMove}
               />
             )
           })}
