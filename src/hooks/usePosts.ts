@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase, STORAGE_BUCKET } from '../lib/supabase'
-import type { Post, Platform, PostType, PostStatus, PostMedia } from '../types'
+import type { Post, Platform, PostType, PostStatus, PostMedia, Captions } from '../types'
 
 export function usePosts(year: number, month: number, platform: Platform) {
   const [posts, setPosts] = useState<Post[]>([])
@@ -16,7 +16,8 @@ export function usePosts(year: number, month: number, platform: Platform) {
     const { data, error } = await supabase
       .from('posts')
       .select('*, media:post_media(*)')
-      .eq('platform', platform)
+      // `platforms` is a text[]; a post shows up under every network it targets.
+      .contains('platforms', [platform])
       .gte('date', startDate)
       .lte('date', endDate)
       .order('created_at', { ascending: true })
@@ -57,9 +58,9 @@ export function usePost(postId: string | null) {
 
 export async function createPost(data: {
   date: string
-  platform: Platform
+  platforms: Platform[]
   post_type: PostType
-  caption: string
+  captions: Captions
   status: PostStatus
 }): Promise<Post | null> {
   const { data: post, error } = await supabase

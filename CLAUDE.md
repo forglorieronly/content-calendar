@@ -30,6 +30,12 @@ scratch — if a change seems to require undoing one, ask first.
 - **Three platforms**: `instagram`, `linkedin`, `facebook` (`src/types/index.ts`).
   `PlatformToggle` in the header filters the calendar; `PostPreview` renders a
   platform-accurate card for each.
+- **A post is one idea with copy per network.** It targets several platforms at
+  once (`platforms` text[]) and stores a caption per platform (`captions` jsonb).
+  Read copy through `captionFor(post, platform)` — never `post.caption`, which no
+  longer exists. Media and comments are shared across every platform the post
+  goes out on, so an asset is uploaded once. The editor has a tab per platform
+  and the live preview follows the tab you're editing.
 - **Brand identity** in previews comes from `BRAND_NAME` / `BRAND_HANDLE` at the
   top of `src/components/PostPreview.tsx` — not hardcoded per component.
 - **Media frames size themselves to the asset.** Previews read each image's real
