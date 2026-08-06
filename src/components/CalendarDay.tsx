@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { format, isWeekend } from 'date-fns'
 import type { Post, Platform } from '../types'
 import { STATUS_COLORS, captionFor } from '../types'
 
@@ -34,6 +34,8 @@ interface Props {
 
 export default function CalendarDay({ date, posts, platform, isCurrentMonth, isToday, onClick }: Props) {
   const dayNum = format(date, 'd')
+  // Saturday/Sunday regardless of which day the grid starts on.
+  const weekend = isWeekend(date)
   const visible = posts.slice(0, 3)
   const overflow = posts.length - 3
   const label = `${format(date, 'EEEE, MMMM d')}, ${posts.length} post${posts.length !== 1 ? 's' : ''}`
@@ -53,7 +55,7 @@ export default function CalendarDay({ date, posts, platform, isCurrentMonth, isT
       className={`
         relative min-h-[110px] p-2 rounded-lg cursor-pointer border transition-all duration-150 group focus-visible:outline-2 focus-visible:outline-brand-teal focus-visible:outline-offset-1
         ${isCurrentMonth
-          ? 'bg-surface-card border-border-muted hover:border-brand-teal hover:bg-surface-header'
+          ? `border-border-muted hover:border-brand-teal ${weekend ? 'bg-surface-inset' : 'bg-surface-card hover:bg-surface-header'}`
           : 'bg-surface-dim border-border-subtle opacity-40 hover:opacity-60'}
         ${isToday ? 'border-brand-teal ring-1 ring-brand-teal/30' : ''}
       `}
