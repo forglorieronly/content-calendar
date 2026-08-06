@@ -4,21 +4,21 @@
   --color-brand-dark: #2C2C2C;
   --color-brand-teal: #13BDCE;
   --color-brand-teal-hover: #0fa8b8;
-  --color-brand-white: #FFFFFF;
+  --color-brand-white: #1A1A1A;
 
-  --color-surface: #2C2C2C;
-  --color-surface-header: #242424;
-  --color-surface-inset: #1a1a1a;
-  --color-surface-card: #1e1e1e;
-  --color-surface-card-hover: #252525;
-  --color-surface-thumb: #2a2a2a;
-  --color-surface-dim: #181818;
-  --color-surface-hover: #333333;
+  --color-surface: #F7F7F5;
+  --color-surface-header: #FFFFFF;
+  --color-surface-inset: #EFEFEC;
+  --color-surface-card: #FFFFFF;
+  --color-surface-card-hover: #F5F5F3;
+  --color-surface-thumb: #E8E8E5;
+  --color-surface-dim: #F0F0EE;
+  --color-surface-hover: #ECECE9;
 
-  --color-border: #383838;
-  --color-border-muted: #333333;
-  --color-border-subtle: #282828;
-  --color-border-strong: #555555;
+  --color-border: #E2E2DE;
+  --color-border-muted: #E8E8E4;
+  --color-border-subtle: #EFEFEC;
+  --color-border-strong: #C9C9C4;
 
   --color-status-draft: #6b7280;
   --color-status-review: #f59e0b;
@@ -28,6 +28,10 @@
 
 * {
   box-sizing: border-box;
+}
+
+html, body {
+  overflow-x: hidden;
 }
 
 body {

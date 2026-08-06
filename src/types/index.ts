@@ -1,4 +1,4 @@
-export type Platform = 'instagram' | 'linkedin'
+export type Platform = 'instagram' | 'linkedin' | 'facebook'
 export type PostType = 'single' | 'carousel' | 'video'
 export type PostStatus = 'draft' | 'in_review' | 'approved' | 'published'
 
@@ -33,6 +33,12 @@ export interface Post {
   updated_at: string
   media?: PostMedia[]
   comments?: Comment[]
+}
+
+export const PLATFORM_LABELS: Record<Platform, string> = {
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  facebook: 'Facebook',
 }
 
 export const STATUS_LABELS: Record<PostStatus, string> = {

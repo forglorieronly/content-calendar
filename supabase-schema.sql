@@ -5,7 +5,7 @@
 create table if not exists posts (
   id uuid primary key default gen_random_uuid(),
   date date not null,
-  platform text not null check (platform in ('instagram', 'linkedin')),
+  platform text not null check (platform in ('instagram', 'linkedin', 'facebook')),
   post_type text not null check (post_type in ('single', 'carousel', 'video')),
   caption text not null default '',
   status text not null default 'draft' check (status in ('draft', 'in_review', 'approved', 'published')),
@@ -61,3 +61,8 @@ create trigger posts_updated_at
 alter table posts disable row level security;
 alter table post_media disable row level security;
 alter table comments disable row level security;
+
+-- Migration: if you already ran this schema before Facebook support was added,
+-- run this against your existing database to widen the platform constraint:
+-- alter table posts drop constraint posts_platform_check;
+-- alter table posts add constraint posts_platform_check check (platform in ('instagram', 'linkedin', 'facebook'));
