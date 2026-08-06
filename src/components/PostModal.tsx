@@ -1,7 +1,10 @@
 import { useRef, useCallback, useEffect, useState } from 'react'
 import { format } from 'date-fns'
-import type { Post, Platform, PostType, PostStatus, PostMedia } from '../types'
-import { POST_TYPE_LABELS, STATUS_LABELS, PLATFORM_LABELS } from '../types'
+import type { Post, Platform, PostType, PostStatus, PostMedia, Captions } from '../types'
+import {
+  POST_TYPE_LABELS, STATUS_LABELS, PLATFORM_LABELS, PLATFORMS,
+  CAPTION_LIMITS, captionFor, primaryPlatform, anyCaption,
+} from '../types'
 import { createPost, updatePost, deletePost, uploadMedia, deleteMedia } from '../hooks/usePosts'
 import { useComments } from '../hooks/useComments'
 import PostPreview from './PostPreview'
@@ -16,6 +19,25 @@ import { DATE_KEY_FORMAT } from '../lib/format'
 
 const POST_TYPES = Object.keys(POST_TYPE_LABELS) as PostType[]
 const STATUSES = Object.keys(STATUS_LABELS) as PostStatus[]
+
+/** Editor-local captions: every platform present, so the textarea is never undefined. */
+type CaptionDraft = Record<Platform, string>
+
+const captionsOf = (post: Post): CaptionDraft => ({
+  instagram: captionFor(post, 'instagram'),
+  linkedin: captionFor(post, 'linkedin'),
+  facebook: captionFor(post, 'facebook'),
+})
+
+/** Only persist copy that actually exists, so `captions` stays free of empty keys. */
+const toStoredCaptions = (draft: CaptionDraft): Captions =>
+  PLATFORMS.reduce<Captions>((acc, p) => {
+    if (draft[p]) acc[p] = draft[p]
+    return acc
+  }, {})
+
+const samePlatforms = (a: Platform[], b: Platform[]) =>
+  a.length === b.length && PLATFORMS.every(p => a.includes(p) === b.includes(p))
 
 // ── MediaUploader ──────────────────────────────────────────────────────────────
 interface MediaUploaderProps {
@@ -181,7 +203,7 @@ function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
               <StatusBadge status={post.status} />
               <span className="text-xs text-gray-600">{POST_TYPE_LABELS[post.post_type]}</span>
             </div>
-            <p className="text-sm text-gray-700 truncate">{post.caption || 'No caption'}</p>
+            <p className="text-sm text-gray-700 truncate">{anyCaption(post) || 'No caption'}</p>
           </div>
           <ChevronRightIcon className="w-4 h-4 shrink-0 text-gray-400 group-hover:text-brand-teal transition-colors" />
         </button>
@@ -199,6 +221,8 @@ function DayPostList({ posts, onSelect, onNewPost }: DayPostListProps) {
 // ── PostEditor ─────────────────────────────────────────────────────────────────
 interface PostEditorProps {
   post: Post
+  /** The platform the calendar is filtered by — decides which tab opens first. */
+  filterPlatform: Platform
   onSave: (data: Partial<Post>) => Promise<void>
   onDelete: () => Promise<void>
   onMediaChange: () => void
@@ -206,32 +230,71 @@ interface PostEditorProps {
   onDirtyChange: (dirty: boolean) => void
 }
 
-function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChange }: PostEditorProps) {
-  const [caption, setCaption] = useState(post.caption)
+function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onBack, onDirtyChange }: PostEditorProps) {
+  const [captions, setCaptions] = useState<CaptionDraft>(() => captionsOf(post))
+  const [platforms, setPlatforms] = useState<Platform[]>(() => post.platforms ?? [])
   const [status, setStatus] = useState<PostStatus>(post.status)
   const [postType, setPostType] = useState<PostType>(post.post_type)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [copied, setCopied] = useState(false)
   const [tab, setTab] = useState<'edit' | 'comments'>('edit')
-  const [previewPlatform, setPreviewPlatform] = useState<Platform>(post.platform)
+  // The caption tab drives the preview — you always see the copy you're editing.
+  const [activePlatform, setActivePlatform] = useState<Platform>(
+    () => post.platforms?.includes(filterPlatform) ? filterPlatform : primaryPlatform(post)
+  )
   const { comments, loading: commentsLoading, addComment, deleteComment } = useComments(post.id)
   const confirm = useConfirm()
 
-  const isDirty = caption !== post.caption || status !== post.status || postType !== post.post_type
-  const livePost: Post = { ...post, caption, status, post_type: postType }
+  const saved = captionsOf(post)
+  const isDirty =
+    PLATFORMS.some(p => captions[p] !== saved[p]) ||
+    !samePlatforms(platforms, post.platforms ?? []) ||
+    status !== post.status ||
+    postType !== post.post_type
+
+  const livePost: Post = {
+    ...post,
+    captions: toStoredCaptions(captions),
+    platforms,
+    status,
+    post_type: postType,
+  }
+
+  const activeCaption = captions[activePlatform]
+  const activeLimit = CAPTION_LIMITS[activePlatform]
+
+  const setActiveCaption = (value: string) =>
+    setCaptions(c => ({ ...c, [activePlatform]: value }))
+
+  // A post must always target at least one network, so the last one can't be removed.
+  const togglePlatform = (p: Platform) => {
+    setPlatforms(current => {
+      const next = current.includes(p)
+        ? current.filter(x => x !== p)
+        : PLATFORMS.filter(x => current.includes(x) || x === p)
+      return next.length === 0 ? current : next
+    })
+    if (!platforms.includes(p)) setActivePlatform(p)
+  }
+
+  // Draft once, then fan the same copy out and tweak per network.
+  const copyToOtherPlatforms = () =>
+    setCaptions(c => PLATFORMS.reduce<CaptionDraft>(
+      (acc, p) => ({ ...acc, [p]: c[activePlatform] }), { ...c }
+    ))
 
   useEffect(() => { onDirtyChange(isDirty) }, [isDirty, onDirtyChange])
   useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
   const handleSave = async () => {
     setSaving(true)
-    await onSave({ caption, status, post_type: postType })
+    await onSave({ captions: toStoredCaptions(captions), platforms, status, post_type: postType })
     setSaving(false)
   }
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(caption)
+    await navigator.clipboard.writeText(activeCaption)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -348,38 +411,106 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
                 </div>
               </div>
 
-              {/* Caption */}
+              {/* Platforms this post goes out on */}
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Caption</label>
-                  <button
-                    onClick={handleCopy}
-                    disabled={!caption}
-                    aria-label="Copy caption to clipboard"
-                    className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border transition-all ${
-                      copied
-                        ? 'bg-green-500/10 border-green-500/50 text-green-400'
-                        : 'border-border-muted text-gray-500 hover:border-brand-teal/50 hover:text-brand-teal disabled:opacity-30'
-                    }`}
-                  >
-                    <CopyIcon />
-                    {copied ? 'Copied!' : 'Copy'}
-                  </button>
+                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                  Publish to
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {PLATFORMS.map(p => {
+                    const on = platforms.includes(p)
+                    const isLast = on && platforms.length === 1
+                    return (
+                      <button
+                        key={p}
+                        onClick={() => togglePlatform(p)}
+                        disabled={isLast}
+                        aria-pressed={on}
+                        title={isLast ? 'A post has to go out on at least one network' : undefined}
+                        className={`py-2 rounded-lg text-sm font-medium border transition-all disabled:cursor-not-allowed ${
+                          on
+                            ? 'bg-brand-teal/10 border-brand-teal text-brand-teal'
+                            : 'bg-surface-inset border-border-muted text-gray-500 hover:border-border-strong'
+                        }`}
+                      >
+                        {PLATFORM_LABELS[p]}
+                      </button>
+                    )
+                  })}
                 </div>
+              </div>
+
+              {/* Caption — one per platform */}
+              <div>
+                <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
+                  <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    Caption · <span className="text-brand-teal">{PLATFORM_LABELS[activePlatform]}</span>
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={copyToOtherPlatforms}
+                      disabled={!activeCaption}
+                      title="Copy this caption into the other two platforms"
+                      className="text-xs px-2.5 py-1 rounded-lg border border-border-muted text-gray-500 hover:border-brand-teal/50 hover:text-brand-teal disabled:opacity-30 transition-all"
+                    >
+                      Use everywhere
+                    </button>
+                    <button
+                      onClick={handleCopy}
+                      disabled={!activeCaption}
+                      aria-label="Copy caption to clipboard"
+                      className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border transition-all ${
+                        copied
+                          ? 'bg-green-500/10 border-green-500/50 text-green-600'
+                          : 'border-border-muted text-gray-500 hover:border-brand-teal/50 hover:text-brand-teal disabled:opacity-30'
+                      }`}
+                    >
+                      <CopyIcon />
+                      {copied ? 'Copied!' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Platform tabs — every network is draftable, targeted ones are marked */}
+                <div className="flex gap-1 bg-surface-inset rounded-xl p-1 mb-2">
+                  {PLATFORMS.map(p => {
+                    const targeted = platforms.includes(p)
+                    return (
+                      <button
+                        key={p}
+                        onClick={() => setActivePlatform(p)}
+                        aria-pressed={activePlatform === p}
+                        title={targeted ? undefined : `${PLATFORM_LABELS[p]} isn't selected under "Publish to" — this copy is saved but won't be scheduled`}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          activePlatform === p
+                            ? 'bg-brand-teal text-brand-dark'
+                            : 'text-gray-500 hover:text-gray-900'
+                        }`}
+                      >
+                        {PLATFORM_LABELS[p]}
+                        {captions[p] ? ' ·' : ''}
+                        {!targeted && <span className="opacity-60"> (off)</span>}
+                      </button>
+                    )
+                  })}
+                </div>
+
                 <textarea
-                  value={caption}
-                  onChange={e => setCaption(e.target.value)}
+                  value={activeCaption}
+                  onChange={e => setActiveCaption(e.target.value)}
                   rows={5}
-                  placeholder="Write your caption here…"
+                  placeholder={`Write your ${PLATFORM_LABELS[activePlatform]} caption here…`}
                   className="w-full bg-surface-inset border border-border-muted rounded-xl px-3 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-brand-teal transition-colors resize-none"
                 />
-                <p className="text-xs text-gray-400 mt-1 text-right">{caption.length} chars</p>
+                <p className={`text-xs mt-1 text-right ${activeCaption.length > activeLimit ? 'text-red-600 font-medium' : 'text-gray-400'}`}>
+                  {activeCaption.length.toLocaleString()} / {activeLimit.toLocaleString()} chars
+                </p>
               </div>
 
               {/* Media */}
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                  Visuals ({(post.media ?? []).length} file{(post.media ?? []).length !== 1 ? 's' : ''})
+                  Visuals ({(post.media ?? []).length} file{(post.media ?? []).length !== 1 ? 's' : ''}) — shared across platforms
                 </label>
                 <MediaUploader
                   postId={post.id}
@@ -405,9 +536,9 @@ function PostEditor({ post, onSave, onDelete, onMediaChange, onBack, onDirtyChan
                 Live preview — updates as you type
               </p>
               <div className="flex justify-center">
-                <PlatformToggle value={previewPlatform} onChange={setPreviewPlatform} />
+                <PlatformToggle value={activePlatform} onChange={setActivePlatform} />
               </div>
-              <PostPreview post={livePost} platform={previewPlatform} />
+              <PostPreview post={livePost} platform={activePlatform} />
             </div>
           </div>
         )}
@@ -480,9 +611,10 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
     try {
       const post = await createPost({
         date: format(date, DATE_KEY_FORMAT),
-        platform,
+        // Starts on the network you're filtered to; add the others in the editor.
+        platforms: [platform],
         post_type: newPostType,
-        caption: '',
+        captions: {},
         status: 'draft',
       })
       if (post) {
@@ -605,6 +737,7 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
             <div className="fade-in h-full">
               <PostEditor
                 post={view.post}
+                filterPlatform={platform}
                 onSave={data => handleSave(view.post, data)}
                 onDelete={() => handleDelete(view.post)}
                 onMediaChange={handleMediaChange}

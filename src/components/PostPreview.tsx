@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Platform, Post, PostMedia } from '../types'
+import { captionFor, primaryPlatform } from '../types'
 import { ChevronLeftIcon, ChevronRightIcon, ImagePlaceholderIcon } from './icons'
 
 const BRAND_NAME = 'Glorier'
@@ -12,6 +13,13 @@ const RATIO_BOUNDS: Record<Platform, { min: number; max: number; fallback: numbe
   instagram: { min: 0.8, max: 1.91, fallback: 1 },      // 4:5 … 1.91:1
   linkedin: { min: 0.75, max: 1.91, fallback: 16 / 9 }, // 3:4 … 1.91:1
   facebook: { min: 0.8, max: 1.91, fallback: 16 / 9 },  // 4:5 … 1.91:1
+}
+
+// Where each platform collapses a caption behind its own "see more" affordance.
+const TRUNCATE_AT: Record<Platform, number> = {
+  instagram: 125,
+  linkedin: 150,
+  facebook: 477,
 }
 
 // ── Shared self-sizing media frame ─────────────────────────────────────────────
@@ -91,9 +99,10 @@ function truncateCaption(caption: string, limit: number) {
 }
 
 // Shared caption state: guards a null caption and collapses again when it changes.
-function useCaption(post: Post, limit: number) {
+function useCaption(post: Post, platform: Platform) {
   const [expanded, setExpanded] = useState(false)
-  const caption = post.caption ?? ''
+  const caption = captionFor(post, platform)
+  const limit = TRUNCATE_AT[platform]
 
   useEffect(() => { setExpanded(false) }, [caption])
 
@@ -117,7 +126,7 @@ function InstagramPreview({ post }: { post: Post }) {
   const media = post.media ?? []
   const hasMedia = media.length > 0
   const [slide, setSlide] = useSlide(media)
-  const { caption, expanded, expand, needsTruncate, truncated } = useCaption(post, 125)
+  const { caption, expanded, expand, needsTruncate, truncated } = useCaption(post, 'instagram')
 
   const typeBadge = post.post_type !== 'single' && (
     <div className="absolute top-2 right-2 bg-black/60 rounded-md px-2 py-0.5 text-white text-xs font-medium">
@@ -190,7 +199,7 @@ function LinkedInPreview({ post }: { post: Post }) {
   const media = post.media ?? []
   const hasMedia = media.length > 0
   const [slide, setSlide] = useSlide(media)
-  const { caption, expanded, expand, needsTruncate, truncated } = useCaption(post, 150)
+  const { caption, expanded, expand, needsTruncate, truncated } = useCaption(post, 'linkedin')
 
   return (
     <div className="bg-white rounded-xl overflow-hidden w-full max-w-[420px] mx-auto shadow-2xl text-black">
@@ -261,7 +270,7 @@ function FacebookPreview({ post }: { post: Post }) {
   const media = post.media ?? []
   const hasMedia = media.length > 0
   const [slide, setSlide] = useSlide(media)
-  const { caption, expanded, expand, needsTruncate, truncated } = useCaption(post, 477)
+  const { caption, expanded, expand, needsTruncate, truncated } = useCaption(post, 'facebook')
 
   return (
     <div className="bg-white rounded-xl overflow-hidden w-full max-w-[420px] mx-auto shadow-2xl text-black">
@@ -335,7 +344,7 @@ function FacebookPreview({ post }: { post: Post }) {
 }
 
 export default function PostPreview({ post, platform }: { post: Post; platform?: Platform }) {
-  const resolved = platform ?? post.platform
+  const resolved = platform ?? primaryPlatform(post)
   if (resolved === 'instagram') return <InstagramPreview post={post} />
   if (resolved === 'linkedin') return <LinkedInPreview post={post} />
   return <FacebookPreview post={post} />
