@@ -7,7 +7,8 @@ import CalendarDay from './CalendarDay'
 import type { Post, Platform } from '../types'
 import { DATE_KEY_FORMAT } from '../lib/format'
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const WEEK_STARTS_ON = 1 // Monday
 
 interface Props {
   year: number
@@ -21,8 +22,8 @@ export default function Calendar({ year, month, posts, platform, onDayClick }: P
   const currentMonthDate = new Date(year, month - 1, 1)
 
   const days = useMemo(() => {
-    const start = startOfWeek(startOfMonth(currentMonthDate))
-    const end = endOfWeek(endOfMonth(currentMonthDate))
+    const start = startOfWeek(startOfMonth(currentMonthDate), { weekStartsOn: WEEK_STARTS_ON })
+    const end = endOfWeek(endOfMonth(currentMonthDate), { weekStartsOn: WEEK_STARTS_ON })
     return eachDayOfInterval({ start, end })
   }, [year, month])
 
@@ -41,11 +42,20 @@ export default function Calendar({ year, month, posts, platform, onDayClick }: P
       <div className="flex flex-col gap-2 min-w-[640px]">
         {/* Weekday headers */}
         <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-          {WEEKDAYS.map(day => (
-            <div key={day} className="text-center text-xs font-semibold text-gray-500 py-2 uppercase tracking-wider">
-              {day}
-            </div>
-          ))}
+          {WEEKDAYS.map((day, i) => {
+            const isWeekendColumn = i >= 5
+            return (
+              <div
+                key={day}
+                className={`
+                  text-center text-xs font-semibold py-2 uppercase tracking-wider
+                  ${isWeekendColumn ? 'text-gray-600 bg-surface-dim rounded-md' : 'text-gray-500'}
+                `}
+              >
+                {day}
+              </div>
+            )
+          })}
         </div>
 
         {/* Day grid */}
