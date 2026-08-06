@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { format, isWeekend } from 'date-fns'
 import type { Post, Platform } from '../types'
 import { STATUS_COLORS } from '../types'
 
@@ -34,6 +34,7 @@ interface Props {
 
 export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onClick }: Props) {
   const dayNum = format(date, 'd')
+  const weekend = isCurrentMonth && isWeekend(date)
   const visible = posts.slice(0, 3)
   const overflow = posts.length - 3
   const label = `${format(date, 'EEEE, MMMM d')}, ${posts.length} post${posts.length !== 1 ? 's' : ''}`
@@ -52,9 +53,11 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
       aria-label={label}
       className={`
         relative min-h-[110px] p-2 rounded-lg cursor-pointer border transition-all duration-150 group focus-visible:outline-2 focus-visible:outline-brand-teal focus-visible:outline-offset-1
-        ${isCurrentMonth
-          ? 'bg-surface-card border-border-muted hover:border-brand-teal hover:bg-surface-header'
-          : 'bg-surface-dim border-border-subtle opacity-40 hover:opacity-60'}
+        ${!isCurrentMonth
+          ? 'bg-surface-dim border-border-subtle opacity-40 hover:opacity-60'
+          : weekend
+            ? 'bg-surface-dim border-border-subtle hover:border-brand-teal hover:bg-surface-header'
+            : 'bg-surface-card border-border-muted hover:border-brand-teal hover:bg-surface-header'}
         ${isToday ? 'border-brand-teal ring-1 ring-brand-teal/30' : ''}
       `}
     >
@@ -62,7 +65,9 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
       <div className="flex items-start justify-between mb-1">
         <span className={`
           text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full transition-colors
-          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-300 group-hover:text-white'}
+          ${isToday
+            ? 'bg-brand-teal text-brand-dark'
+            : `${weekend ? 'text-gray-400' : 'text-gray-300'} group-hover:text-white`}
         `}>
           {dayNum}
         </span>
