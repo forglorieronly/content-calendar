@@ -38,6 +38,12 @@ scratch — if a change seems to require undoing one, ask first.
   and the live preview follows the tab you're editing.
 - **Brand identity** in previews comes from `BRAND_NAME` / `BRAND_HANDLE` at the
   top of `src/components/PostPreview.tsx` — not hardcoded per component.
+- **The Glorier logo is the app's mark.** The header shows the full horizontal
+  wordmark from `public/glorier-logo.svg`, followed by a divider and the
+  "Content Calendar / Team workspace" title; the browser tab uses the round G
+  mark, `public/glorier-mark.svg`. Both are referenced by URL from `public/` so
+  they can be replaced without touching code. Do not reintroduce the old generic
+  teal tile with the calendar glyph.
 - **Media frames size themselves to the asset.** Previews read each image's real
   dimensions on load and set the frame's `aspectRatio` from them, clamped to
   each platform's real bounds, with `object-contain`. Never reintroduce a fixed
