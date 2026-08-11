@@ -1,25 +1,50 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import { format } from 'date-fns'
 import { supabase, STORAGE_BUCKET } from '../lib/supabase'
-import type { Post, Platform, PostType, PostStatus, PostMedia } from '../types'
+import { DATE_KEY_FORMAT } from '../lib/format'
+import type { Post, Platform, PostType, PostStatus, PostMedia, Captions } from '../types'
 
-export function usePosts(year: number, month: number, platform: Platform) {
+/**
+ * Loads one month of posts for a single network within a single view.
+ * `groupSlug` is the view's `group_slug`: null selects the main brand accounts,
+ * a slug selects that Facebook group. The two sets never overlap.
+ */
+export function usePosts(
+  year: number,
+  month: number,
+  platform: Platform,
+  groupSlug: string | null,
+) {
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // The loaded window, shared by the fetch and the optimistic move below.
+  // Formatted locally on purpose: toISOString() shifts to UTC, which in any
+  // timezone ahead of it rolled the month's last day back a day and hid its posts.
+  const [startDate, endDate] = useMemo(() => [
+    format(new Date(year, month - 1, 1), DATE_KEY_FORMAT),
+    format(new Date(year, month, 0), DATE_KEY_FORMAT),
+  ], [year, month])
+
   const fetchPosts = useCallback(async () => {
     setLoading(true)
     setError(null)
-    const startDate = `${year}-${String(month).padStart(2, '0')}-01`
-    const endDate = new Date(year, month, 0).toISOString().split('T')[0]
 
-    const { data, error } = await supabase
+    const query = supabase
       .from('posts')
       .select('*, media:post_media(*)')
-      .eq('platform', platform)
+      // `platforms` is a text[]; a post shows up under every network it targets.
+      .contains('platforms', [platform])
       .gte('date', startDate)
       .lte('date', endDate)
-      .order('created_at', { ascending: true })
+
+    // A null slug is the brand accounts, and needs IS NULL — `eq` never matches null.
+    const scoped = groupSlug === null
+      ? query.is('group_slug', null)
+      : query.eq('group_slug', groupSlug)
+
+    const { data, error } = await scoped.order('created_at', { ascending: true })
 
     if (error) {
       setError(error.message)
@@ -27,11 +52,31 @@ export function usePosts(year: number, month: number, platform: Platform) {
       setPosts(data as Post[])
     }
     setLoading(false)
-  }, [year, month, platform])
+  }, [startDate, endDate, platform, groupSlug])
 
   useEffect(() => { fetchPosts() }, [fetchPosts])
 
-  return { posts, loading, error, refetch: fetchPosts }
+  /**
+   * Reschedules a post, updating the grid before the round trip so a drag feels
+   * immediate. A post moved outside the loaded month drops out of the list; the
+   * caller is expected to navigate there. Rolls back and rethrows on failure.
+   */
+  const movePost = useCallback(async (postId: string, newDate: string) => {
+    const previous = posts
+    setPosts(
+      previous
+        .map(p => (p.id === postId ? { ...p, date: newDate } : p))
+        .filter(p => p.date >= startDate && p.date <= endDate)
+    )
+    try {
+      await updatePost(postId, { date: newDate })
+    } catch (e) {
+      setPosts(previous)
+      throw e
+    }
+  }, [posts, startDate, endDate])
+
+  return { posts, loading, error, refetch: fetchPosts, movePost }
 }
 
 export function usePost(postId: string | null) {
@@ -57,10 +102,12 @@ export function usePost(postId: string | null) {
 
 export async function createPost(data: {
   date: string
-  platform: Platform
+  platforms: Platform[]
   post_type: PostType
-  caption: string
+  captions: Captions
   status: PostStatus
+  /** The panel the post belongs to; null for the main brand accounts. */
+  group_slug: string | null
 }): Promise<Post | null> {
   const { data: post, error } = await supabase
     .from('posts')

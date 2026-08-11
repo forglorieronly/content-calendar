@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
-import { format, addMonths, subMonths } from 'date-fns'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { format, addMonths, subMonths, isSameMonth, startOfMonth } from 'date-fns'
 import Calendar from './components/Calendar'
-import PlatformToggle from './components/PlatformToggle'
 import PostModal from './components/PostModal'
+import ViewToggle from './components/ViewToggle'
 import { ChevronLeftIcon, ChevronRightIcon, AlertIcon } from './components/icons'
+import { viewById } from './config/views'
 import { usePosts } from './hooks/usePosts'
 import { useToast } from './lib/toast'
 import { DATE_KEY_FORMAT } from './lib/format'
-import { STATUS_COLORS, STATUS_LABELS, type PostStatus } from './types'
-import type { Platform, Post } from './types'
+import { PLATFORMS, STATUS_COLORS, STATUS_LABELS, type PostStatus } from './types'
+import type { Post } from './types'
 
 interface ModalState {
   date: Date
@@ -17,17 +18,28 @@ interface ModalState {
 
 const LEGEND_STATUSES: PostStatus[] = ['draft', 'in_review', 'approved', 'published']
 
+/** The selected view is the app's top-level context, so it survives a reload. */
+const VIEW_STORAGE_KEY = 'content-calendar:view'
+
 export default function App() {
   const now = new Date()
   const [currentDate, setCurrentDate] = useState(new Date(now.getFullYear(), now.getMonth(), 1))
-  const [platform, setPlatform] = useState<Platform>('instagram')
+  const [viewId, setViewId] = useState(() => viewById(localStorage.getItem(VIEW_STORAGE_KEY)).id)
   const [modal, setModal] = useState<ModalState | null>(null)
   const { showToast } = useToast()
+
+  const view = viewById(viewId)
+
+  useEffect(() => { localStorage.setItem(VIEW_STORAGE_KEY, viewId) }, [viewId])
+
+  // A group post only ever goes to that group, so its editor is locked to the
+  // one network. Brand posts can still fan out across all three.
+  const platformOptions = view.groupSlug ? [view.platform] : PLATFORMS
 
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth() + 1
 
-  const { posts, loading, error, refetch } = usePosts(year, month, platform)
+  const { posts, loading, error, refetch, movePost } = usePosts(year, month, view.platform, view.groupSlug)
 
   useEffect(() => {
     if (error) {
@@ -53,6 +65,44 @@ export default function App() {
     await refetch()
   }, [refetch])
 
+  // A toast's Undo action outlives the render that created it, so it must not
+  // close over a stale month window — read both through a ref instead.
+  const latest = useRef({ movePost, currentDate })
+  latest.current = { movePost, currentDate }
+
+  const applyMove = useCallback(async (postId: string, to: string) => {
+    await latest.current.movePost(postId, to)
+    // Follow the post across months so it never silently leaves the view.
+    const target = new Date(`${to}T00:00:00`)
+    if (!isSameMonth(target, latest.current.currentDate)) {
+      setCurrentDate(startOfMonth(target))
+    }
+  }, [])
+
+  // Reschedule by drag.
+  const handlePostMove = useCallback(async (postId: string, targetDate: Date) => {
+    const post = posts.find(p => p.id === postId)
+    if (!post) return
+
+    const to = format(targetDate, DATE_KEY_FORMAT)
+    const from = post.date
+    if (to === from) return
+
+    try {
+      await applyMove(postId, to)
+      showToast(`Moved to ${format(targetDate, 'EEE, MMM d')}`, {
+        actionLabel: 'Undo',
+        onAction: () => {
+          applyMove(postId, from).catch(() => {
+            showToast('Could not undo the move. Please try again.', { kind: 'error' })
+          })
+        },
+      })
+    } catch {
+      showToast('Could not move the post. Please try again.', { kind: 'error' })
+    }
+  }, [posts, applyMove, showToast])
+
   const modalPosts = modal
     ? posts.filter(p => p.date === format(modal.date, DATE_KEY_FORMAT))
     : []
@@ -64,29 +114,23 @@ export default function App() {
     <div className="min-h-screen bg-surface flex flex-col">
       {/* ── Header ── */}
       <header className="border-b border-border bg-surface-header sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4 flex-wrap">
-          <div className="flex items-center gap-2.5 mr-2">
-            <div className="w-9 h-9 rounded-xl bg-brand-teal flex items-center justify-center shrink-0">
-              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#2C2C2C" strokeWidth="2.5" className="w-5 h-5">
-                <rect x="3" y="4" width="18" height="18" rx="2"/>
-                <path d="M16 2v4M8 2v4M3 10h18"/>
-                <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
-              </svg>
-            </div>
-            <div>
-              <h1 className="text-base font-bold text-white leading-tight">Content Calendar</h1>
-              <p className="text-xs text-gray-500 leading-tight">Team workspace</p>
-            </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-3 flex items-center gap-4 flex-wrap">
+          <div className="mr-2 min-w-0">
+            <h1 className="text-base font-bold text-gray-900 leading-tight truncate">Content Calendar</h1>
+            <p className="text-xs text-gray-600 leading-tight truncate">{view.subtitle}</p>
           </div>
-
-          <PlatformToggle value={platform} onChange={setPlatform} />
 
           <div className="flex-1" />
 
-          <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500">
-            <span><span className="text-white font-semibold">{totalPosts}</span> this month</span>
+          <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-600">
+            <span><span className="text-gray-900 font-semibold">{totalPosts}</span> this month</span>
             <span><span className="text-brand-teal font-semibold">{approvedPosts}</span> approved</span>
           </div>
+        </div>
+
+        {/* The networks and the group, side by side. */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex items-center gap-3 flex-wrap">
+          <ViewToggle value={view.id} onChange={setViewId} />
         </div>
       </header>
 
@@ -98,32 +142,32 @@ export default function App() {
             <button
               onClick={handlePrev}
               aria-label="Previous month"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-surface-hover border border-border transition-all"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-surface-hover border border-border transition-all"
             >
               <ChevronLeftIcon />
             </button>
             <button
               onClick={handleNext}
               aria-label="Next month"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-400 hover:text-white hover:bg-surface-hover border border-border transition-all"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 hover:bg-surface-hover border border-border transition-all"
             >
               <ChevronRightIcon />
             </button>
-            <h2 className="text-xl sm:text-2xl font-bold text-white ml-2">
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 ml-2">
               {format(currentDate, 'MMMM yyyy')}
             </h2>
           </div>
 
           <button
             onClick={handleToday}
-            className="px-4 py-2 text-sm font-medium rounded-xl border border-border text-gray-400 hover:text-white hover:border-brand-teal/50 transition-all"
+            className="px-4 py-2 text-sm font-medium rounded-xl border border-border text-gray-500 hover:text-gray-900 hover:border-brand-teal/50 transition-all"
           >
             Today
           </button>
         </div>
 
         {/* Status legend */}
-        <div className="flex items-center gap-4 mb-4 text-xs text-gray-500 flex-wrap">
+        <div className="flex items-center gap-4 mb-4 text-xs text-gray-600 flex-wrap">
           {LEGEND_STATUSES.map(status => (
             <div key={status} className="flex items-center gap-1.5">
               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: STATUS_COLORS[status] }} />
@@ -140,7 +184,7 @@ export default function App() {
                 <circle cx="12" cy="12" r="10" stroke="currentColor" strokeOpacity=".2" strokeWidth="3"/>
                 <path d="M12 2a10 10 0 0 1 10 10" stroke="#13BDCE" strokeWidth="3" strokeLinecap="round"/>
               </svg>
-              <span className="text-sm text-gray-500">Loading calendar…</span>
+              <span className="text-sm text-gray-600">Loading calendar…</span>
             </div>
           </div>
         ) : error && posts.length === 0 ? (
@@ -148,7 +192,7 @@ export default function App() {
             <div className="w-10 h-10 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center">
               <AlertIcon className="w-5 h-5" />
             </div>
-            <p className="text-sm text-gray-400 max-w-xs">
+            <p className="text-sm text-gray-500 max-w-xs">
               Couldn't reach the calendar data. Check your connection and Supabase configuration.
             </p>
             <button
@@ -163,8 +207,9 @@ export default function App() {
             year={year}
             month={month}
             posts={posts}
-            platform={platform}
+            platform={view.platform}
             onDayClick={handleDayClick}
+            onPostMove={handlePostMove}
           />
         )}
       </main>
@@ -173,7 +218,10 @@ export default function App() {
       {modal && (
         <PostModal
           date={modal.date}
-          platform={platform}
+          platform={view.platform}
+          platformOptions={platformOptions}
+          groupSlug={view.groupSlug}
+          groupLabel={view.groupSlug ? view.label : null}
           initialPosts={modalPosts}
           onClose={handleModalClose}
           onRefresh={handleRefresh}

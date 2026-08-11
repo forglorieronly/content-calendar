@@ -1,6 +1,7 @@
-import { format } from 'date-fns'
+import { useState } from 'react'
+import { format, isWeekend } from 'date-fns'
 import type { Post, Platform } from '../types'
-import { STATUS_COLORS } from '../types'
+import { STATUS_COLORS, captionFor } from '../types'
 
 const PostTypeIcon = ({ type }: { type: Post['post_type'] }) => {
   if (type === 'carousel') return (
@@ -30,10 +31,14 @@ interface Props {
   isCurrentMonth: boolean
   isToday: boolean
   onClick: () => void
+  onPostMove: (postId: string, targetDate: Date) => void
 }
 
-export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onClick }: Props) {
+export default function CalendarDay({ date, posts, platform, isCurrentMonth, isToday, onClick, onPostMove }: Props) {
   const dayNum = format(date, 'd')
+  // Saturday/Sunday regardless of which day the grid starts on.
+  const weekend = isWeekend(date)
+  const [dragOver, setDragOver] = useState(false)
   const visible = posts.slice(0, 3)
   const overflow = posts.length - 3
   const label = `${format(date, 'EEEE, MMMM d')}, ${posts.length} post${posts.length !== 1 ? 's' : ''}`
@@ -41,6 +46,23 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
   return (
     <div
       onClick={onClick}
+      onDragOver={e => {
+        // Without preventDefault the browser never fires a drop.
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'move'
+        setDragOver(true)
+      }}
+      onDragLeave={e => {
+        // Dragging across a child chip fires dragleave on the cell too; ignore
+        // those so the highlight doesn't flicker.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false)
+      }}
+      onDrop={e => {
+        e.preventDefault()
+        setDragOver(false)
+        const postId = e.dataTransfer.getData('text/plain')
+        if (postId) onPostMove(postId, date)
+      }}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
@@ -53,16 +75,17 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
       className={`
         relative min-h-[110px] p-2 rounded-lg cursor-pointer border transition-all duration-150 group focus-visible:outline-2 focus-visible:outline-brand-teal focus-visible:outline-offset-1
         ${isCurrentMonth
-          ? 'bg-surface-card border-border-muted hover:border-brand-teal hover:bg-surface-header'
+          ? `border-border-muted hover:border-brand-teal ${weekend ? 'bg-surface-inset' : 'bg-surface-card hover:bg-surface-header'}`
           : 'bg-surface-dim border-border-subtle opacity-40 hover:opacity-60'}
         ${isToday ? 'border-brand-teal ring-1 ring-brand-teal/30' : ''}
+        ${dragOver ? 'border-brand-teal ring-2 ring-brand-teal/50' : ''}
       `}
     >
       {/* Day number */}
       <div className="flex items-start justify-between mb-1">
         <span className={`
           text-sm font-semibold w-7 h-7 flex items-center justify-center rounded-full transition-colors
-          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-300 group-hover:text-white'}
+          ${isToday ? 'bg-brand-teal text-brand-dark' : 'text-gray-600 group-hover:text-gray-900'}
         `}>
           {dayNum}
         </span>
@@ -78,12 +101,19 @@ export default function CalendarDay({ date, posts, isCurrentMonth, isToday, onCl
         {visible.map(post => (
           <div
             key={post.id}
-            className="flex items-center gap-1.5 px-1.5 py-1 rounded text-xs truncate"
+            draggable
+            onDragStart={e => {
+              e.stopPropagation()
+              e.dataTransfer.setData('text/plain', post.id)
+              e.dataTransfer.effectAllowed = 'move'
+            }}
+            title="Drag to another day to reschedule"
+            className="flex items-center gap-1.5 px-1.5 py-1 rounded text-xs truncate cursor-grab active:cursor-grabbing"
             style={{ backgroundColor: STATUS_COLORS[post.status] + '18', borderLeft: `2px solid ${STATUS_COLORS[post.status]}` }}
           >
             <PostTypeIcon type={post.post_type} />
-            <span className="truncate text-gray-300" style={{ maxWidth: '80px' }}>
-              {post.caption || '—'}
+            <span className="truncate text-gray-700" style={{ maxWidth: '80px' }}>
+              {captionFor(post, platform) || '—'}
             </span>
           </div>
         ))}
