@@ -115,17 +115,9 @@ export default function App() {
       {/* ── Header ── */}
       <header className="border-b border-border bg-surface-header sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-3 flex items-center gap-4 flex-wrap">
-          <div className="flex items-center gap-3 mr-2 min-w-0">
-            <img
-              src="/glorier-logo.svg"
-              alt="Glorier"
-              className="h-7 w-auto shrink-0"
-            />
-            <div className="h-8 w-px bg-border shrink-0" aria-hidden="true" />
-            <div className="min-w-0">
-              <h1 className="text-base font-bold text-gray-900 leading-tight truncate">Content Calendar</h1>
-              <p className="text-xs text-gray-600 leading-tight truncate">{view.subtitle}</p>
-            </div>
+          <div className="mr-2 min-w-0">
+            <h1 className="text-base font-bold text-gray-900 leading-tight truncate">Content Calendar</h1>
+            <p className="text-xs text-gray-600 leading-tight truncate">{view.subtitle}</p>
           </div>
 
           <div className="flex-1" />

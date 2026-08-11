@@ -66,12 +66,16 @@ scratch — if a change seems to require undoing one, ask first.
   and the live preview follows the tab you're editing.
 - **Brand identity** in previews comes from `BRAND_NAME` / `BRAND_HANDLE` at the
   top of `src/components/PostPreview.tsx` — not hardcoded per component.
-- **The Glorier logo is the app's mark.** The header shows the full horizontal
-  wordmark from `public/glorier-logo.svg`, followed by a divider and the
-  "Content Calendar / Team workspace" title; the browser tab uses the round G
-  mark, `public/glorier-mark.svg`. Both are referenced by URL from `public/` so
-  they can be replaced without touching code. Do not reintroduce the old generic
-  teal tile with the calendar glyph.
+- **The header carries no logo.** It opens directly with the "Content Calendar"
+  title and the view subtitle — no image, no divider. An earlier version pointed
+  an `<img>` at `public/glorier-logo.svg`, but that file was never committed, so
+  it rendered as a broken image everywhere; the mark was removed rather than
+  restored. Do not add a logo back without an asset that is actually in `public/`,
+  and do not substitute the old generic teal tile with the calendar glyph.
+  Known loose end: `index.html` still points the favicon at
+  `public/glorier-mark.svg`, which is also missing. The only file in `public/` is
+  the purple Bolt scaffold favicon, which is not Glorier's — so this needs a real
+  asset, not a swap.
 - **Media frames size themselves to the asset.** Previews read each image's real
   dimensions on load and set the frame's `aspectRatio` from them, clamped to
   each platform's real bounds, with `object-contain`. Never reintroduce a fixed
