@@ -7,7 +7,7 @@ import { InstagramIcon, LinkedInIcon, FacebookIcon } from './PlatformToggle'
  * Icons live here rather than in the config so `views.ts` stays free of JSX.
  * Anything without a brand mark of its own — a group — falls back to UsersIcon.
  */
-const ICONS: Record<string, () => ReactElement> = {
+const ICONS: Record<string, (props: { className?: string }) => ReactElement> = {
   instagram: InstagramIcon,
   linkedin: LinkedInIcon,
   facebook: FacebookIcon,
