@@ -39,15 +39,25 @@ scratch — if a change seems to require undoing one, ask first.
 - **Three platforms**: `instagram`, `linkedin`, `facebook` (`src/types/index.ts`).
   `PlatformToggle` in the header filters the calendar; `PostPreview` renders a
   platform-accurate card for each.
-- **Panels are the top-level context**, above platforms. A panel is "which
-  networks you can plan for" + "whose posts these are", registered in
-  `src/config/panels.ts`: the main calendar (all three networks, brand accounts)
-  and "Wheeling with Glorier" (Facebook only, the group). `PanelTabs` switches
-  them and the platform toggle is hidden in any panel with a single network.
-  The split is stored on `posts.group_slug` — `null` for the brand accounts, the
-  group's slug otherwise — and `usePosts` matches null with `IS NULL`, never
-  `eq`. A post belongs to exactly one panel, so group posts never appear in the
-  brand calendar or its counts. Adding another group is one entry in `PANELS`.
+- **One header control, four views.** `src/config/views.ts` lists what the header
+  toggle offers: Instagram, LinkedIn, Facebook, and the "Wheeling with Glorier"
+  Facebook group, side by side in a single row. A view is a network plus whose
+  posts those are, so `App` holds exactly one piece of selection state (`viewId`,
+  persisted to localStorage) rather than a workspace and a platform. There is
+  deliberately **no** separate panel/workspace tab row — that was tried and
+  removed as one control too many. Adding another group is one entry in `VIEWS`.
+- **Two toggles, different jobs — don't merge them.** `ViewToggle` is the header
+  control above and includes the group. `PlatformToggle` is used *only* inside
+  `PostModal`, to switch which platform's caption you're editing, and must keep
+  listing exactly the three real networks — a post cannot be "published to" a
+  group view. It exports its three brand icons for `ViewToggle` to reuse.
+- **The group split lives on `posts.group_slug`** — `null` for the brand
+  accounts, the group's slug otherwise — and `usePosts` matches null with
+  `IS NULL`, never `eq`, which never matches null. A post belongs to exactly one
+  view, so group posts never appear in the brand calendar or its counts. In a
+  group view the editor is locked to Facebook: `App` passes
+  `platformOptions={[view.platform]}` and `PostModal` then hides the "Publish to"
+  grid, the caption tabs and the preview's platform switcher.
 - **A post is one idea with copy per network.** It targets several platforms at
   once (`platforms` text[]) and stores a caption per platform (`captions` jsonb).
   Read copy through `captionFor(post, platform)` — never `post.caption`, which no
@@ -75,9 +85,9 @@ scratch — if a change seems to require undoing one, ask first.
 
 ```
 src/
-  components/   Calendar, CalendarDay, PostModal, PostPreview, PlatformToggle,
-                PanelTabs, CommentThread, StatusBadge, ErrorBoundary, icons
-  config/       panels — the panel registry (networks + group per workspace)
+  components/   Calendar, CalendarDay, PostModal, PostPreview, ViewToggle,
+                PlatformToggle, CommentThread, StatusBadge, ErrorBoundary, icons
+  config/       views — the header toggle's registry (network + group per view)
   hooks/        usePosts, useComments — all Supabase reads/writes
   lib/          supabase client, toast, confirm, format, useModalA11y
   types/        Platform, PostType, PostStatus, Post, PostMedia, Comment + labels

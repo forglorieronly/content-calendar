@@ -5,8 +5,8 @@ import { DATE_KEY_FORMAT } from '../lib/format'
 import type { Post, Platform, PostType, PostStatus, PostMedia, Captions } from '../types'
 
 /**
- * Loads one month of posts for a single network within a single panel.
- * `groupSlug` is the panel's `group_slug`: null selects the main brand accounts,
+ * Loads one month of posts for a single network within a single view.
+ * `groupSlug` is the view's `group_slug`: null selects the main brand accounts,
  * a slug selects that Facebook group. The two sets never overlap.
  */
 export function usePosts(
