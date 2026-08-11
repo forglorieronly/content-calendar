@@ -4,7 +4,17 @@ import { supabase, STORAGE_BUCKET } from '../lib/supabase'
 import { DATE_KEY_FORMAT } from '../lib/format'
 import type { Post, Platform, PostType, PostStatus, PostMedia, Captions } from '../types'
 
-export function usePosts(year: number, month: number, platform: Platform) {
+/**
+ * Loads one month of posts for a single network within a single panel.
+ * `groupSlug` is the panel's `group_slug`: null selects the main brand accounts,
+ * a slug selects that Facebook group. The two sets never overlap.
+ */
+export function usePosts(
+  year: number,
+  month: number,
+  platform: Platform,
+  groupSlug: string | null,
+) {
   const [posts, setPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -21,14 +31,20 @@ export function usePosts(year: number, month: number, platform: Platform) {
     setLoading(true)
     setError(null)
 
-    const { data, error } = await supabase
+    const query = supabase
       .from('posts')
       .select('*, media:post_media(*)')
       // `platforms` is a text[]; a post shows up under every network it targets.
       .contains('platforms', [platform])
       .gte('date', startDate)
       .lte('date', endDate)
-      .order('created_at', { ascending: true })
+
+    // A null slug is the brand accounts, and needs IS NULL — `eq` never matches null.
+    const scoped = groupSlug === null
+      ? query.is('group_slug', null)
+      : query.eq('group_slug', groupSlug)
+
+    const { data, error } = await scoped.order('created_at', { ascending: true })
 
     if (error) {
       setError(error.message)
@@ -36,7 +52,7 @@ export function usePosts(year: number, month: number, platform: Platform) {
       setPosts(data as Post[])
     }
     setLoading(false)
-  }, [startDate, endDate, platform])
+  }, [startDate, endDate, platform, groupSlug])
 
   useEffect(() => { fetchPosts() }, [fetchPosts])
 
@@ -90,6 +106,8 @@ export async function createPost(data: {
   post_type: PostType
   captions: Captions
   status: PostStatus
+  /** The panel the post belongs to; null for the main brand accounts. */
+  group_slug: string | null
 }): Promise<Post | null> {
   const { data: post, error } = await supabase
     .from('posts')

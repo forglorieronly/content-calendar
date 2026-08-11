@@ -223,6 +223,13 @@ interface PostEditorProps {
   post: Post
   /** The platform the calendar is filtered by — decides which tab opens first. */
   filterPlatform: Platform
+  /**
+   * Networks the active panel allows. A single entry means there is nothing to
+   * choose, so the platform picker and caption tabs are hidden entirely.
+   */
+  platformOptions: Platform[]
+  /** Group the preview posts as, when the panel is a Facebook group. */
+  groupLabel: string | null
   onSave: (data: Partial<Post>) => Promise<void>
   onDelete: () => Promise<void>
   onMediaChange: () => void
@@ -230,7 +237,9 @@ interface PostEditorProps {
   onDirtyChange: (dirty: boolean) => void
 }
 
-function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onBack, onDirtyChange }: PostEditorProps) {
+function PostEditor({ post, filterPlatform, platformOptions, groupLabel, onSave, onDelete, onMediaChange, onBack, onDirtyChange }: PostEditorProps) {
+  // A panel with one network has nothing to pick: no platform grid, no caption tabs.
+  const singlePlatform = platformOptions.length === 1
   const [captions, setCaptions] = useState<CaptionDraft>(() => captionsOf(post))
   const [platforms, setPlatforms] = useState<Platform[]>(() => post.platforms ?? [])
   const [status, setStatus] = useState<PostStatus>(post.status)
@@ -240,8 +249,12 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
   const [copied, setCopied] = useState(false)
   const [tab, setTab] = useState<'edit' | 'comments'>('edit')
   // The caption tab drives the preview — you always see the copy you're editing.
-  const [activePlatform, setActivePlatform] = useState<Platform>(
-    () => post.platforms?.includes(filterPlatform) ? filterPlatform : primaryPlatform(post)
+  // In a single-network panel there is only ever one answer, even for a row whose
+  // `platforms` is empty or stale.
+  const [activePlatform, setActivePlatform] = useState<Platform>(() =>
+    singlePlatform
+      ? platformOptions[0]
+      : post.platforms?.includes(filterPlatform) ? filterPlatform : primaryPlatform(post)
   )
   const { comments, loading: commentsLoading, addComment, deleteComment } = useComments(post.id)
   const confirm = useConfirm()
@@ -272,7 +285,7 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
     setPlatforms(current => {
       const next = current.includes(p)
         ? current.filter(x => x !== p)
-        : PLATFORMS.filter(x => current.includes(x) || x === p)
+        : platformOptions.filter(x => current.includes(x) || x === p)
       return next.length === 0 ? current : next
     })
     if (!platforms.includes(p)) setActivePlatform(p)
@@ -280,7 +293,7 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
 
   // Draft once, then fan the same copy out and tweak per network.
   const copyToOtherPlatforms = () =>
-    setCaptions(c => PLATFORMS.reduce<CaptionDraft>(
+    setCaptions(c => platformOptions.reduce<CaptionDraft>(
       (acc, p) => ({ ...acc, [p]: c[activePlatform] }), { ...c }
     ))
 
@@ -412,12 +425,13 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
               </div>
 
               {/* Platforms this post goes out on */}
+              {!singlePlatform && (
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
                   Publish to
                 </label>
                 <div className="grid grid-cols-3 gap-2">
-                  {PLATFORMS.map(p => {
+                  {platformOptions.map(p => {
                     const on = platforms.includes(p)
                     const isLast = on && platforms.length === 1
                     return (
@@ -439,6 +453,7 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
                   })}
                 </div>
               </div>
+              )}
 
               {/* Caption — one per platform */}
               <div>
@@ -447,14 +462,16 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
                     Caption · <span className="text-brand-teal">{PLATFORM_LABELS[activePlatform]}</span>
                   </label>
                   <div className="flex items-center gap-1.5">
+                    {!singlePlatform && (
                     <button
                       onClick={copyToOtherPlatforms}
                       disabled={!activeCaption}
-                      title="Copy this caption into the other two platforms"
+                      title="Copy this caption into the other platforms"
                       className="text-xs px-2.5 py-1 rounded-lg border border-border-muted text-gray-500 hover:border-brand-teal/50 hover:text-brand-teal disabled:opacity-30 transition-all"
                     >
                       Use everywhere
                     </button>
+                    )}
                     <button
                       onClick={handleCopy}
                       disabled={!activeCaption}
@@ -472,8 +489,9 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
                 </div>
 
                 {/* Platform tabs — every network is draftable, targeted ones are marked */}
+                {!singlePlatform && (
                 <div className="flex gap-1 bg-surface-inset rounded-xl p-1 mb-2">
-                  {PLATFORMS.map(p => {
+                  {platformOptions.map(p => {
                     const targeted = platforms.includes(p)
                     return (
                       <button
@@ -494,6 +512,7 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
                     )
                   })}
                 </div>
+                )}
 
                 <textarea
                   value={activeCaption}
@@ -510,7 +529,8 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
               {/* Media */}
               <div>
                 <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-                  Visuals ({(post.media ?? []).length} file{(post.media ?? []).length !== 1 ? 's' : ''}) — shared across platforms
+                  Visuals ({(post.media ?? []).length} file{(post.media ?? []).length !== 1 ? 's' : ''})
+                  {!singlePlatform && ' — shared across platforms'}
                 </label>
                 <MediaUploader
                   postId={post.id}
@@ -535,10 +555,12 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
               <p className="text-xs text-gray-600 text-center">
                 Live preview — updates as you type
               </p>
-              <div className="flex justify-center">
-                <PlatformToggle value={activePlatform} onChange={setActivePlatform} />
-              </div>
-              <PostPreview post={livePost} platform={activePlatform} />
+              {!singlePlatform && (
+                <div className="flex justify-center">
+                  <PlatformToggle value={activePlatform} onChange={setActivePlatform} />
+                </div>
+              )}
+              <PostPreview post={livePost} platform={activePlatform} authorName={groupLabel ?? undefined} />
             </div>
           </div>
         )}
@@ -561,6 +583,12 @@ function PostEditor({ post, filterPlatform, onSave, onDelete, onMediaChange, onB
 interface PostModalProps {
   date: Date
   platform: Platform
+  /** Networks the active panel allows; a single entry hides the platform controls. */
+  platformOptions: Platform[]
+  /** `group_slug` for posts created here — null for the main brand accounts. */
+  groupSlug: string | null
+  /** Group name shown in the preview, when the panel is a Facebook group. */
+  groupLabel: string | null
   initialPosts: Post[]
   onClose: () => void
   onRefresh: () => Promise<void>
@@ -568,7 +596,7 @@ interface PostModalProps {
 
 type View = { type: 'list' } | { type: 'create' } | { type: 'edit'; post: Post }
 
-export default function PostModal({ date, platform, initialPosts, onClose, onRefresh }: PostModalProps) {
+export default function PostModal({ date, platform, platformOptions, groupSlug, groupLabel, initialPosts, onClose, onRefresh }: PostModalProps) {
   const [view, setView] = useState<View>({ type: 'list' })
   const [creating, setCreating] = useState(false)
   const [newPostType, setNewPostType] = useState<PostType>('single')
@@ -612,10 +640,12 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
       const post = await createPost({
         date: format(date, DATE_KEY_FORMAT),
         // Starts on the network you're filtered to; add the others in the editor.
+        // In a single-network panel there are no others, so it's fixed to that one.
         platforms: [platform],
         post_type: newPostType,
         captions: {},
         status: 'draft',
+        group_slug: groupSlug,
       })
       if (post) {
         await onRefresh()
@@ -738,6 +768,8 @@ export default function PostModal({ date, platform, initialPosts, onClose, onRef
               <PostEditor
                 post={view.post}
                 filterPlatform={platform}
+                platformOptions={platformOptions}
+                groupLabel={groupLabel}
                 onSave={data => handleSave(view.post, data)}
                 onDelete={() => handleDelete(view.post)}
                 onMediaChange={handleMediaChange}

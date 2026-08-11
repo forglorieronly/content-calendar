@@ -266,7 +266,7 @@ function LinkedInPreview({ post }: { post: Post }) {
 }
 
 // ── Facebook Preview ───────────────────────────────────────────────────────────
-function FacebookPreview({ post }: { post: Post }) {
+function FacebookPreview({ post, groupName }: { post: Post; groupName?: string }) {
   const media = post.media ?? []
   const hasMedia = media.length > 0
   const [slide, setSlide] = useSlide(media)
@@ -274,13 +274,17 @@ function FacebookPreview({ post }: { post: Post }) {
 
   return (
     <div className="bg-white rounded-xl overflow-hidden w-full max-w-[420px] mx-auto shadow-2xl text-black">
-      {/* Header */}
+      {/* Header — in a group, Facebook leads with the group and credits the poster below */}
       <div className="flex items-start gap-3 px-4 pt-4 pb-3">
-        <img src={AVATAR(BRAND_NAME)} alt={`${BRAND_NAME} avatar`} className="w-10 h-10 rounded-full" />
+        <img
+          src={AVATAR(groupName ?? BRAND_NAME)}
+          alt={`${groupName ?? BRAND_NAME} avatar`}
+          className="w-10 h-10 rounded-full"
+        />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold leading-tight">{BRAND_NAME}</p>
+          <p className="text-sm font-semibold leading-tight truncate">{groupName ?? BRAND_NAME}</p>
           <p className="text-xs text-gray-500 flex items-center gap-1">
-            Just now ·
+            {groupName ? `${BRAND_NAME} · Just now ·` : 'Just now ·'}
             <svg viewBox="0 0 24 24" fill="currentColor" className="w-3 h-3"><circle cx="12" cy="12" r="10"/></svg>
           </p>
         </div>
@@ -343,9 +347,12 @@ function FacebookPreview({ post }: { post: Post }) {
   )
 }
 
-export default function PostPreview({ post, platform }: { post: Post; platform?: Platform }) {
+export default function PostPreview(
+  { post, platform, authorName }: { post: Post; platform?: Platform; authorName?: string },
+) {
   const resolved = platform ?? primaryPlatform(post)
   if (resolved === 'instagram') return <InstagramPreview post={post} />
   if (resolved === 'linkedin') return <LinkedInPreview post={post} />
-  return <FacebookPreview post={post} />
+  // `authorName` is only meaningful on Facebook, where it names the group.
+  return <FacebookPreview post={post} groupName={authorName} />
 }

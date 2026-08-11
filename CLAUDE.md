@@ -6,7 +6,16 @@ as they'll appear on each platform, and reviewed via comments.
 
 ## Branch workflow — read this first
 
-**Always branch from `main`, and merge finished work back into `main`.**
+**Always branch from the newest work, and merge finished work back into it.**
+
+Note (Aug 2026): there is still no `main`. The repo's default branch is
+`claude/content-calendar-app-IPcvD`, and it is many commits behind the deployed
+app — it has no Facebook, no per-platform captions, and the old dark theme. The
+current state lives at the tip of the stacked chain
+(`per-platform-captions` → `monday-week-weekend-styling` → `drag-to-reschedule`
+→ `glorier-branding`). **Check `git log --oneline <branch>` against the default
+before branching**; branching from the default silently reverts months of work.
+Consolidating that chain into a real `main` is still the outstanding fix.
 
 This repo previously accumulated a dozen `claude/*` branches that were never
 merged. Because every new session branched from a stale default, the same
@@ -30,6 +39,15 @@ scratch — if a change seems to require undoing one, ask first.
 - **Three platforms**: `instagram`, `linkedin`, `facebook` (`src/types/index.ts`).
   `PlatformToggle` in the header filters the calendar; `PostPreview` renders a
   platform-accurate card for each.
+- **Panels are the top-level context**, above platforms. A panel is "which
+  networks you can plan for" + "whose posts these are", registered in
+  `src/config/panels.ts`: the main calendar (all three networks, brand accounts)
+  and "Wheeling with Glorier" (Facebook only, the group). `PanelTabs` switches
+  them and the platform toggle is hidden in any panel with a single network.
+  The split is stored on `posts.group_slug` — `null` for the brand accounts, the
+  group's slug otherwise — and `usePosts` matches null with `IS NULL`, never
+  `eq`. A post belongs to exactly one panel, so group posts never appear in the
+  brand calendar or its counts. Adding another group is one entry in `PANELS`.
 - **A post is one idea with copy per network.** It targets several platforms at
   once (`platforms` text[]) and stores a caption per platform (`captions` jsonb).
   Read copy through `captionFor(post, platform)` — never `post.caption`, which no
@@ -58,7 +76,8 @@ scratch — if a change seems to require undoing one, ask first.
 ```
 src/
   components/   Calendar, CalendarDay, PostModal, PostPreview, PlatformToggle,
-                CommentThread, StatusBadge, ErrorBoundary, icons
+                PanelTabs, CommentThread, StatusBadge, ErrorBoundary, icons
+  config/       panels — the panel registry (networks + group per workspace)
   hooks/        usePosts, useComments — all Supabase reads/writes
   lib/          supabase client, toast, confirm, format, useModalA11y
   types/        Platform, PostType, PostStatus, Post, PostMedia, Comment + labels

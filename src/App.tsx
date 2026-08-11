@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { format, addMonths, subMonths, isSameMonth, startOfMonth } from 'date-fns'
 import Calendar from './components/Calendar'
+import PanelTabs from './components/PanelTabs'
 import PlatformToggle from './components/PlatformToggle'
 import PostModal from './components/PostModal'
 import { ChevronLeftIcon, ChevronRightIcon, AlertIcon } from './components/icons'
+import { panelById } from './config/panels'
 import { usePosts } from './hooks/usePosts'
 import { useToast } from './lib/toast'
 import { DATE_KEY_FORMAT } from './lib/format'
@@ -17,17 +19,29 @@ interface ModalState {
 
 const LEGEND_STATUSES: PostStatus[] = ['draft', 'in_review', 'approved', 'published']
 
+/** The panel is the app's top-level context, so it's worth surviving a reload. */
+const PANEL_STORAGE_KEY = 'content-calendar:panel'
+
 export default function App() {
   const now = new Date()
   const [currentDate, setCurrentDate] = useState(new Date(now.getFullYear(), now.getMonth(), 1))
   const [platform, setPlatform] = useState<Platform>('instagram')
+  const [panelId, setPanelId] = useState(() => panelById(localStorage.getItem(PANEL_STORAGE_KEY)).id)
   const [modal, setModal] = useState<ModalState | null>(null)
   const { showToast } = useToast()
+
+  const panel = panelById(panelId)
+
+  useEffect(() => { localStorage.setItem(PANEL_STORAGE_KEY, panelId) }, [panelId])
+
+  // Derived rather than stored, so leaving a single-network panel restores
+  // whichever network was selected before instead of resetting it.
+  const activePlatform = panel.platforms.includes(platform) ? platform : panel.platforms[0]
 
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth() + 1
 
-  const { posts, loading, error, refetch, movePost } = usePosts(year, month, platform)
+  const { posts, loading, error, refetch, movePost } = usePosts(year, month, activePlatform, panel.groupSlug)
 
   useEffect(() => {
     if (error) {
@@ -102,7 +116,7 @@ export default function App() {
     <div className="min-h-screen bg-surface flex flex-col">
       {/* ── Header ── */}
       <header className="border-b border-border bg-surface-header sticky top-0 z-40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4 flex-wrap">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-3 flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-3 mr-2 min-w-0">
             <img
               src="/glorier-logo.svg"
@@ -112,11 +126,9 @@ export default function App() {
             <div className="h-8 w-px bg-border shrink-0" aria-hidden="true" />
             <div className="min-w-0">
               <h1 className="text-base font-bold text-gray-900 leading-tight truncate">Content Calendar</h1>
-              <p className="text-xs text-gray-600 leading-tight truncate">Team workspace</p>
+              <p className="text-xs text-gray-600 leading-tight truncate">{panel.subtitle}</p>
             </div>
           </div>
-
-          <PlatformToggle value={platform} onChange={setPlatform} />
 
           <div className="flex-1" />
 
@@ -124,6 +136,14 @@ export default function App() {
             <span><span className="text-gray-900 font-semibold">{totalPosts}</span> this month</span>
             <span><span className="text-brand-teal font-semibold">{approvedPosts}</span> approved</span>
           </div>
+        </div>
+
+        {/* Which workspace, then which network within it. */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pb-3 flex items-center gap-3 flex-wrap">
+          <PanelTabs value={panel.id} onChange={setPanelId} />
+          {panel.platforms.length > 1 && (
+            <PlatformToggle value={activePlatform} onChange={setPlatform} />
+          )}
         </div>
       </header>
 
@@ -200,7 +220,7 @@ export default function App() {
             year={year}
             month={month}
             posts={posts}
-            platform={platform}
+            platform={activePlatform}
             onDayClick={handleDayClick}
             onPostMove={handlePostMove}
           />
@@ -211,7 +231,10 @@ export default function App() {
       {modal && (
         <PostModal
           date={modal.date}
-          platform={platform}
+          platform={activePlatform}
+          platformOptions={panel.platforms}
+          groupSlug={panel.groupSlug}
+          groupLabel={panel.groupSlug ? panel.label : null}
           initialPosts={modalPosts}
           onClose={handleModalClose}
           onRefresh={handleRefresh}

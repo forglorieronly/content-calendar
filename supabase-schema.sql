@@ -6,6 +6,10 @@
 -- (`platforms` text[]) and carries its own copy per network (`captions` jsonb,
 -- keyed by platform). Media and comments are shared across every platform the
 -- post goes out on.
+--
+-- A post also belongs to exactly one panel, via `group_slug`: null for the main
+-- brand accounts, or a Facebook group's slug (e.g. 'wheeling-with-glorier').
+-- The two never mix in one view — see src/config/panels.ts.
 
 -- Posts table
 create table if not exists posts (
@@ -16,9 +20,13 @@ create table if not exists posts (
   post_type text not null check (post_type in ('single', 'carousel', 'video')),
   captions jsonb not null default '{}',
   status text not null default 'draft' check (status in ('draft', 'in_review', 'approved', 'published')),
+  group_slug text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+comment on column posts.group_slug is
+  'Facebook group these posts belong to; null = the main brand accounts.';
 
 -- Post media table
 create table if not exists post_media (
@@ -44,6 +52,7 @@ create table if not exists comments (
 -- Indexes
 create index if not exists posts_date_idx on posts(date);
 create index if not exists posts_platforms_idx on posts using gin (platforms);
+create index if not exists posts_group_slug_idx on posts (group_slug);
 create index if not exists post_media_post_id_idx on post_media(post_id);
 create index if not exists comments_post_id_idx on comments(post_id);
 create index if not exists comments_parent_id_idx on comments(parent_id);
@@ -102,3 +111,18 @@ alter table comments disable row level security;
 -- 5. Only once the app is running happily on the new columns, drop the old ones.
 -- alter table posts drop column platform;
 -- alter table posts drop column caption;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- MIGRATION: add the panel split (`group_slug`)
+--
+-- Additive and nullable, so it is safe to run against a live database ahead of
+-- the code that uses it: every existing row stays null and keeps showing up in
+-- the main calendar exactly as before.
+--
+-- alter table posts add column if not exists group_slug text;
+-- create index if not exists posts_group_slug_idx on posts (group_slug);
+-- comment on column posts.group_slug is
+--   'Facebook group these posts belong to; null = the main brand accounts.';
+--
+-- Verify the split — main-account posts come back as null:
+-- select group_slug, count(*) from posts group by group_slug;

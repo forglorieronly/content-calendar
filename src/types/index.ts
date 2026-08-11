@@ -35,6 +35,8 @@ export interface Post {
   post_type: PostType
   /** One caption per platform — `captions` jsonb in Postgres. */
   captions: Captions
+  /** The panel this post belongs to; null for the main brand accounts. */
+  group_slug: string | null
   status: PostStatus
   created_at: string
   updated_at: string
