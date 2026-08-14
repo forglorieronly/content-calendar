@@ -373,7 +373,7 @@ function PostEditor({ post, filterPlatform, platformOptions, groupLabel, onSave,
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         {/* ── EDIT TAB ── */}
         {tab === 'edit' && (
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
